@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 type Point = [number, number, number]
-type Part = { geometry: THREE.BufferGeometry; color: THREE.Color; weight: number; sampleOnly?: boolean }
+type Part = { geometry: THREE.BufferGeometry; color: THREE.Color; weight: number }
 
 function sculptor() {
   const parts: Part[] = []
@@ -141,7 +141,7 @@ export function fillElk(count: number, positions: Float32Array, colors: Float32A
   sample(parts, count, positions, colors)
 }
 
-export function createSantaSleigh() {
+function createSantaSleigh() {
   const { parts, add, oval, tube, ring } = sculptor()
   const red = '#ef262f', deepRed = '#bd182b', white = '#fff5e8', skin = '#ffd2af'
   const gold = '#f5ce83', ivory = '#ffe7ad', dark = '#29232a'
@@ -173,14 +173,12 @@ export function createSantaSleigh() {
   const headStart = parts.length
   oval([-1, 7.3, 0.15], [1.09, 1.12, 0.9], skin, 0, 0.8)
   add(new THREE.SphereGeometry(1, 24, 18, 0, Math.PI), skin, [-1, 7.3, 0.15], [1.09, 1.12, 0.9], 0, 5)
-  parts[parts.length - 1].sampleOnly = true
   for (const side of [-1, 1]) {
     oval([-1 + side * 1.02, 7.22, 0.2], [0.23, 0.34, 0.25], skin)
     oval([-1 + side * 0.68, 7.14, 0.91], [0.29, 0.22, 0.14], '#f3a58e', 0, 2)
   }
   oval([-1, 6.33, 0.64], [1.21, 0.99, 0.68], white, 0, 0.8)
   add(new THREE.SphereGeometry(1, 24, 18, 0, Math.PI), white, [-1, 6.33, 0.64], [1.21, 0.99, 0.68], 0, 3.5)
-  parts[parts.length - 1].sampleOnly = true
   for (let i = 0; i < 7; i += 1) {
     const angle = i / 6 * Math.PI
     oval([-1 + Math.cos(angle) * 0.93, 6.66 - Math.sin(angle) * 0.8, 0.98],
