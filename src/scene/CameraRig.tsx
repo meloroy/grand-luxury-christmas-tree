@@ -1,12 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { getPhotoTexture, runtime } from '../session/store'
+import { runtime } from '../session/store'
 import { getReveal } from './sim'
-import { FOCUS_PHOTO_SCALE, photoAspect, polaroidLayout } from '../photos/polaroid'
 
 const LOOK = new THREE.Vector3(0, 4.8, 0)
-const FOCUS_AT = new THREE.Vector3(0, 2, 35)
 const spherical = new THREE.Spherical(37, 1.25, 0)
 const offset = new THREE.Vector3()
 const destination = new THREE.Vector3()
@@ -71,6 +69,7 @@ export function CameraRig() {
     }
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
+      if (runtime.mode === 'FOCUS') return
       orbit.current.zoom = THREE.MathUtils.clamp(orbit.current.zoom + event.deltaY * 0.001, 0.72, 1.7)
     }
 
@@ -104,24 +103,7 @@ export function CameraRig() {
     }
     const aspect = size.width / Math.max(1, size.height)
     const focus = runtime.phase === 'play' && runtime.mode === 'FOCUS'
-    if (focus) {
-      const layout = polaroidLayout(photoAspect(getPhotoTexture(runtime.focusIndex)?.image))
-      const frameWidth = layout.frameWidth * FOCUS_PHOTO_SCALE
-      const frameHeight = (layout.frameHeight + layout.clipOverhang) * FOCUS_PHOTO_SCALE
-      const margin = 1.22
-      const tan = Math.tan((34 * Math.PI) / 360)
-      const distForHeight = (frameHeight * margin) / (2 * tan)
-      const distForWidth = (frameWidth * margin) / (2 * tan * Math.max(aspect, 0.3))
-      const distance = Math.max(distForHeight, distForWidth) * orbit.current.zoom
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, 0, 2.6, dt)
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, FOCUS_AT.y + 0.35, 2.6, dt)
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, FOCUS_AT.z + distance, 2.6, dt)
-      look.current.x = THREE.MathUtils.damp(look.current.x, FOCUS_AT.x, 2.6, dt)
-      look.current.y = THREE.MathUtils.damp(look.current.y, FOCUS_AT.y, 2.6, dt)
-      look.current.z = THREE.MathUtils.damp(look.current.z, FOCUS_AT.z, 2.6, dt)
-      camera.lookAt(look.current)
-      return
-    }
+    if (focus) return
     const defaultBase = aspect < 0.85 ? 43 : 37
     const textDistance = 22 / (2 * Math.tan((34 * Math.PI) / 360) * Math.max(aspect, 0.2))
     const treeDistance = Math.max(42, 12 / (2 * Math.tan((34 * Math.PI) / 360) * Math.max(aspect, 0.2)))

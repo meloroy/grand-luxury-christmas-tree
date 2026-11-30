@@ -1,5 +1,4 @@
 import { PHOTO_COUNT } from '../photos/months'
-import { FOCUS_PHOTO_SCALE } from '../photos/polaroid'
 import { MORPH_BURST, MORPH_DURATION, scatterAmount } from './morph'
 import { getPalette, stepPalette } from './palette'
 import { hasClassicColors, mapPalette } from './colorMapping'
@@ -76,6 +75,10 @@ export function getPhotoPose(index: number) {
 
 export function getOrnamentPose(index: number) {
   return ornamentNow[index]
+}
+
+function viewMode(): Mode {
+  return runtime.mode === 'FOCUS' ? runtime.formed : runtime.mode
 }
 
 function shapeOf(mode: Mode): ShapeName {
@@ -276,9 +279,9 @@ function stepPoints(
     const phase = motion[o]
     const t = time * motion[o + 1]
     const height = THREE.MathUtils.clamp((ty - TREE.y0) / TREE.height, 0, 1)
-    const driftGain = runtime.mode === 'TEXT' ? 0.12
-      : runtime.mode === 'SANTA' ? 0.28
-      : runtime.mode === 'TREE' ? 0.18 + (1 - height) ** 2 * 1.25 : 1
+    const driftGain = viewMode() === 'TEXT' ? 0.12
+      : viewMode() === 'SANTA' ? 0.28
+      : viewMode() === 'TREE' ? 0.18 + (1 - height) ** 2 * 1.25 : 1
     const amplitude = motion[o + 2] * driftGain
     tx += Math.sin(t + phase) * amplitude
     ty += Math.sin(t * 0.73 + phase * 2.3) * amplitude * 1.4
@@ -290,7 +293,7 @@ function stepPoints(
 }
 
 function updatePhotos(dt: number, k: number) {
-  const mode = runtime.morphing && morphElapsed < MORPH_BURST ? 'SCATTER' : runtime.mode
+  const mode = runtime.morphing && morphElapsed < MORPH_BURST ? 'SCATTER' : viewMode()
   const time = simTime
   let count = 0, rank = -1
   for (let i = 0; i < PHOTO_COUNT; i += 1) if (getPhotoTexture(i)) count += 1
@@ -306,14 +309,7 @@ function updatePhotos(dt: number, k: number) {
     let rx = 0.16
     let rz = 0
     let s = 1.12
-    if (mode === 'FOCUS' && i === runtime.focusIndex) {
-      tx = 0
-      ty = 2
-      tz = 35
-      rx = 0
-      ry = 0
-      s = FOCUS_PHOTO_SCALE
-    } else if (mode === 'SCATTER' || mode === 'FOCUS') {
+    if (mode === 'SCATTER') {
       const ang = hash(i + 3) * Math.PI * 2 + time * (0.25 + hash(i + 4) * 0.4)
       const rad = 11 + (i % 5) * 1.1
       tx = Math.cos(ang) * rad
@@ -362,7 +358,7 @@ function updatePhotos(dt: number, k: number) {
 }
 
 function updateOrnaments(k: number) {
-  const mode = runtime.morphing && morphElapsed < MORPH_BURST ? 'SCATTER' : runtime.mode
+  const mode = runtime.morphing && morphElapsed < MORPH_BURST ? 'SCATTER' : viewMode()
   const time = simTime
   for (let i = 0; i < ornamentCount; i += 1) {
     const pose = ornamentNow[i]
@@ -428,8 +424,8 @@ export function stepSim(dt: number) {
   const gain = runtime.phase === 'reveal' ? 1.4 + revealCtrl.t * 3.2 : runtime.morphing ? 6 : 2.6
   const k = 1 - Math.exp(-Math.min(dt, 0.12) * gain)
 
-  const mode = runtime.mode
-  const scattered = mode === 'SCATTER' || mode === 'FOCUS'
+  const mode = viewMode()
+  const scattered = mode === 'SCATTER'
   const cloud = clouds[shapeOf(mode)]
   const time = simTime
   const bursting = runtime.morphing && morphElapsed < MORPH_BURST
@@ -523,14 +519,14 @@ export function writeParticles(mesh: THREE.InstancedMesh) {
   for (let i = 0; i < particleCount; i += 1) {
     const o = i * 3
     const tw = 0.8 + 0.2 * Math.sin(simTime * (2.1 + phase[i]) + phase[i] * 6.2)
-    const s = size[i] * tw * (0.55 + 0.45 * Math.min(1, glow + 0.25)) * (runtime.mode === 'TEXT' ? 0.6 : 1)
+    const s = size[i] * tw * (0.55 + 0.45 * Math.min(1, glow + 0.25)) * (viewMode() === 'TEXT' ? 0.6 : 1)
     const c = Math.cos(rot[i])
     const sn = Math.sin(rot[i])
     writeBasis(matrices, i * 16, c * s, 0, -sn * s, 0, s, 0, sn * s, 0, c * s, pos[o], pos[o + 1], pos[o + 2])
     let r = col[o]
     let g = col[o + 1]
     let b = col[o + 2]
-    if (accent[i] && power > 0.35 && !hasClassicColors(runtime.mode)) {
+    if (accent[i] && power > 0.35 && !hasClassicColors(viewMode())) {
       const mix = 0.42
       const tr = palette.secondary.r
       const tg = palette.secondary.g
@@ -553,9 +549,9 @@ export function writeRibbons(mesh: THREE.InstancedMesh) {
   const colors = mesh.instanceColor?.array as Float32Array | undefined
   if (!colors) return
   const glow = 0.05 + 0.95 * power
-  const treeMode = runtime.mode === 'TREE'
+  const treeMode = viewMode() === 'TREE'
   const palette = getPalette()
-  const ribbonBoost = hasClassicColors(runtime.mode) ? 0 : treeMode ? 0.72 : runtime.mode === 'GALLERY' ? 0.4 : 0.015
+  const ribbonBoost = hasClassicColors(viewMode()) ? 0 : treeMode ? 0.72 : viewMode() === 'GALLERY' ? 0.4 : 0.015
   const sx = 0.018
   const sy = Math.max(0.025, rStretch)
   const sz = 0.012

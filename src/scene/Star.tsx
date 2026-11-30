@@ -41,13 +41,14 @@ export function Star() {
   useFrame((_, dt) => {
     const mesh = ref.current
     if (!mesh) return
-    const show = runtime.mode === 'TREE' && !runtime.morphing ? 0.85 + getPower() * 0.2 : 0.001
+    const tree = runtime.mode === 'TREE' || (runtime.mode === 'FOCUS' && runtime.formed === 'TREE')
+    const show = tree && !runtime.morphing ? 0.85 + getPower() * 0.2 : 0.001
     mesh.scale.setScalar(THREE.MathUtils.damp(mesh.scale.x, show, 4, dt))
     mesh.position.set(0, y, 0)
     mesh.rotation.y += dt * 0.35
     if (material.current) material.current.color.copy(getPalette().star)
     if (light.current) light.current.color.copy(getPalette().star)
-    if (light.current) light.current.intensity = runtime.mode === 'TREE' ? 4 * getPower() : 0
+    if (light.current) light.current.intensity = tree ? 4 * getPower() : 0
   })
 
   return (

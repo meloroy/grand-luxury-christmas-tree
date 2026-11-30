@@ -73,6 +73,10 @@ textarea {
   transition: border-color 150ms, background-color 150ms, color 150ms, box-shadow 150ms, transform 150ms cubic-bezier(.2,.8,.2,1);
 }
 .game-button-content { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.button-edge-star { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+.button-edge-star.is-top { top: -3px; }
+.button-edge-star.is-bottom { bottom: -3px; }
+.palette-choice .button-edge-star { display: none; }
 .game-button-feedback {
   position: absolute; z-index: 0; inset: 0; pointer-events: none;
   background: linear-gradient(120deg, color-mix(in srgb, var(--ui-accent) 34%, transparent), color-mix(in srgb, var(--button-light) 16%, transparent));
