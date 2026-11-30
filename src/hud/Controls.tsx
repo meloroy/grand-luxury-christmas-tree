@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useHandCamera } from '../gestures/useHandCamera'
 import { startMusic, toggleMusic } from '../session/music'
-import { requestNewRecord, runtime, setMode, useSession } from '../session/store'
+import { openPhotoSetup, requestNewRecord, runtime, setMode, useSession } from '../session/store'
 import { GameButton } from './GameButton'
 
 export function Controls() {
@@ -36,11 +36,12 @@ export function Controls() {
             className={`hud-button dock-button ${hud.mode === 'FOCUS' ? 'is-on' : ''}`}
             onClick={() => {
               startMusic()
-              if (hud.mode === 'FOCUS') setMode(runtime.formed, 'user')
+              if (!hud.filled) void openPhotoSetup()
+              else if (hud.mode === 'FOCUS') setMode(runtime.formed, 'user')
               else setMode('FOCUS', 'user')
             }}
           >
-            <span>查看照片</span>
+            <span>{hud.filled ? '查看照片' : '添加照片'}</span>
           </GameButton>
           <GameButton
             type="button"

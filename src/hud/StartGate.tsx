@@ -23,7 +23,8 @@ export function StartGate() {
   if (snap.phase === 'reveal' || snap.phase === 'play') return null
 
   const busy = snap.pending.some(Boolean)
-  const ready = snap.filled === PHOTO_COUNT && !busy
+  const ready = !busy
+  const begin = () => { startMusic(); assembleShowcase() }
 
   const openSlot = (slot: number | null) => {
     slotTarget.current = slot
@@ -60,8 +61,8 @@ export function StartGate() {
       {snap.phase === 'choice' ? (
         <div className="gate-card">
           <p className="eyebrow">圣诞回忆</p>
-          <h1>这一年的回忆已保存</h1>
-          <p className="lede">打开保存在此设备上的圣诞树，或用十二个月的照片开始新的回忆。</p>
+          <h1>圣诞树已保存在此设备</h1>
+          <p className="lede">继续上次的圣诞树，或重新开始。照片可以之后再添加。</p>
           <div className="choice-row">
             <GameButton
               type="button"
@@ -82,13 +83,16 @@ export function StartGate() {
       {snap.phase === 'upload' ? (
         <div className="gate-card start-scroll">
           <p className="eyebrow">圣诞回忆</p>
-          <h1>十二个月的回忆</h1>
-          <p className="lede">每个月一张照片。点击批量上传或任意月份，均可一次选择多张；从所选月份起依次填入空缺，其他月份已有照片会保留。</p>
+          <h1>装点你的圣诞树</h1>
+          <p className="lede">照片完全可选，不上传也能直接玩，上传几张也可以。每个月最多一张，支持批量选择，之后还能继续添加。</p>
           {snap.status ? <p className="lede" role="status">{snap.status}</p> : null}
           <p className="count" aria-live="polite">
-            {snap.filled}/{PHOTO_COUNT}
+            已选 {snap.filled} 张照片
           </p>
           <div className="slot-actions">
+            <GameButton type="button" className={`hud-button ${ready ? 'is-on' : ''}`} disabled={busy} onClick={begin}>
+              {busy ? '照片读取中…' : snap.filled ? '带着照片开始' : '直接开始'}
+            </GameButton>
             <GameButton type="button" className="hud-button" onClick={() => openSlot(null)} disabled={snap.sources.every((source, index) => source || snap.pending[index])}>
               批量上传照片
             </GameButton>
@@ -137,12 +141,9 @@ export function StartGate() {
               type="button"
               className={`hud-button assemble ${ready ? 'is-on assemble-ready' : ''}`}
               disabled={!ready}
-              onClick={() => {
-                startMusic()
-                assembleShowcase()
-              }}
+              onClick={begin}
             >
-              点亮圣诞树
+              {busy ? '照片读取中…' : snap.filled ? '点亮圣诞树' : '不上传，直接体验'}
             </GameButton>
           </div>
         </div>
@@ -159,7 +160,7 @@ export function ConfirmNew() {
       <div className="gate-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <p className="eyebrow">新的回忆</p>
         <h2 id="confirm-title">开始记录新的一年？</h2>
-        <p className="lede">旧回忆会继续保存在此设备上，直到你上传十二个月的照片并点亮新的圣诞树。</p>
+        <p className="lede">旧回忆会保留到你开始新的圣诞树。照片可不上传，也可以只选几张。</p>
         {snap.phase === 'play' && snap.saveError ? <p className="lede" role="alert">最近的修改尚未保存，请重试后再新建。</p> : null}
         <div className="choice-row">
           <GameButton type="button" className="hud-button is-on" onClick={() => cancelNewRecord()}>

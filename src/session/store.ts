@@ -95,7 +95,7 @@ function writeRecord(record: SavedRecord) {
 
 export async function savePhotoEdits() {
   window.clearTimeout(recordEditTimer)
-  if (runtime.phase !== 'play' || countFilled() !== SLOT_COUNT) return
+  if (runtime.phase !== 'play') return
   if (runtime.saved && !runtime.saveError) return
   const revision = contentRevision
   if (queuedEditRevision === revision) { await recordWrites.catch(() => undefined); return }
@@ -309,7 +309,7 @@ function scheduleDraft() {
 
 function isRecord(value: SavedRecord | null): value is SavedRecord {
   return Boolean(value?.generated && Array.isArray(value.photos) &&
-    (value.photos.length === SLOT_COUNT || value.photos.length === 16))
+    (value.photos.length <= SLOT_COUNT || value.photos.length === 16))
 }
 
 async function restore(sources: (string | null)[]) {
@@ -347,7 +347,7 @@ function beginShowcase(quick: boolean) {
   runtime.mode = 'TREE'
   runtime.formed = 'TREE'
   runtime.powered = false
-  runtime.focusIndex = 0
+  runtime.focusIndex = listPhotos()[0]?.index ?? 0
   runtime.gestureLock = null
   runtime.confirmNew = false
   requestReveal(quick ? 1.8 : 3.4)
@@ -373,7 +373,7 @@ async function persistRecord(photos: string[]) {
 }
 
 export function assembleShowcase() {
-  if (countFilled() !== SLOT_COUNT || pending.some(Boolean)) return
+  if (runtime.phase !== 'upload' || pending.some(Boolean)) return
   const photos = photoSources.map((source) => source ?? '')
   draftGen += 1
   window.clearTimeout(draftTimer)
@@ -400,16 +400,9 @@ export async function reopenRecord() {
     clearPhotos()
     restoreCaptions(record.captions)
     await restore(record.photos)
-    if (record.photos.length !== SLOT_COUNT) {
+    if (record.photos.length > SLOT_COUNT) {
       runtime.phase = 'upload'
-      runtime.status = '已载入旧记录的前12张照片，请确认1月至12月的对应关系后重新生成。旧记录会保留到重新生成时。'
-      runtime.hasRecord = true
-      publish()
-      return
-    }
-    if (countFilled() !== SLOT_COUNT) {
-      runtime.phase = 'upload'
-      runtime.status = ''
+      runtime.status = '已载入旧记录的前12张照片，可直接开始或调整照片。'
       runtime.hasRecord = true
       publish()
       return
@@ -432,7 +425,6 @@ export async function reopenRecord() {
 }
 
 export function retrySave() {
-  if (countFilled() !== SLOT_COUNT) return
   const photos = photoSources.map((source) => source ?? '')
   void persistRecord(photos).catch(() => {
     runtime.saveError = true
@@ -454,7 +446,7 @@ export function cancelNewRecord() {
 export async function confirmNewRecord() {
   if (runtime.phase === 'play') {
     await savePhotoEdits()
-    if (runtime.saveError) return
+    if (runtime.saveError && countFilled() > 0) return
   }
   runtime.morphing = false
   clearPhotos()
@@ -477,8 +469,23 @@ export async function confirmNewRecord() {
   })
 }
 
+/** Return to the existing photo slots without clearing the current tree's memories. */
+export async function openPhotoSetup() {
+  if (runtime.phase !== 'play') return
+  await savePhotoEdits()
+  if (runtime.phase !== 'play') return
+  runtime.photoEditing = false
+  runtime.morphing = false
+  runtime.gestureLock = null
+  runtime.phase = 'upload'
+  runtime.status = ''
+  publish()
+  scheduleDraft()
+}
+
 export function setMode(mode: Mode, source: 'user' | 'gesture' = 'user') {
   if (runtime.phase !== 'play') return
+  if (mode === 'FOCUS' && !listPhotos().length) return
   const shape = SHAPES.some((item) => item.mode === mode)
   if (runtime.morphing && shape) return
   if (source === 'user') runtime.gestureLock = mode
@@ -531,7 +538,7 @@ export function focusMonth(index: number, source: 'user' | 'gesture' = 'user') {
 export function nextPhoto(direction = 1, source: 'user' | 'gesture' = 'user') {
   if (runtime.phase !== 'play' || runtime.mode !== 'FOCUS') return
   const photos = listPhotos()
-  if (!photos.length) return
+  if (photos.length < 2) return
   const current = Math.max(0, photos.findIndex((photo) => photo.index === runtime.focusIndex))
   focusMonth(photos[(current + direction + photos.length) % photos.length].index, source)
 }

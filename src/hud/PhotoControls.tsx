@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { nextPhoto, runtime, savePhotoEdits, setMode, setPhotoCaption, useSession } from '../session/store'
+import { nextPhoto, openPhotoSetup, runtime, savePhotoEdits, setMode, setPhotoCaption, useSession } from '../session/store'
 import { CAPTION_LIMIT } from '../photos/polaroid'
 import { MONTHS } from '../photos/months'
 import { uploadPhoto } from '../photos/uploadPhoto'
@@ -13,7 +13,7 @@ export function PhotoControls() {
   const note = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const replaceTarget = useRef(0)
-  const active = snap.phase === 'play' && snap.mode === 'FOCUS'
+  const active = snap.phase === 'play' && snap.mode === 'FOCUS' && snap.filled > 0
   const pending = snap.pending[snap.focusIndex]
 
   useEffect(() => { setEditing(false) }, [active, snap.focusIndex])
@@ -85,10 +85,10 @@ export function PhotoControls() {
   return <>
     {editing ? <div className="photo-edit-dismiss-layer" aria-hidden="true" onPointerDown={closeEditor} /> : null}
     <nav className="photo-navigation" aria-label="照片浏览">
-      <GameButton ref={previous} type="button" aria-label="上一张照片" title="上一张" onClick={() => advance(-1)}>
+      <GameButton ref={previous} type="button" aria-label="上一张照片" title="上一张" disabled={snap.filled < 2} onClick={() => advance(-1)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="m12 5-5 5 5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </GameButton>
-      <GameButton type="button" aria-label="下一张照片" title="下一张" onClick={() => advance(1)}>
+      <GameButton type="button" aria-label="下一张照片" title="下一张" disabled={snap.filled < 2} onClick={() => advance(1)}>
         <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="m8 5 5 5-5 5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </GameButton>
       <GameButton ref={editButton} type="button" aria-label="编辑这张拍立得" title="编辑照片和说明" aria-expanded={editing}
@@ -113,6 +113,7 @@ export function PhotoControls() {
           <GameButton className="hud-button" disabled={pending} onClick={() => {
             replaceTarget.current = snap.focusIndex; picker.current?.click()
           }}>替换照片</GameButton>
+          <GameButton className="hud-button" onClick={() => { void openPhotoSetup() }}>管理照片</GameButton>
           {snap.saveError ? <GameButton className="hud-button" onClick={() => { void savePhotoEdits() }}>重试保存</GameButton> : null}
           <GameButton className="hud-button" onClick={closeEditor}>完成</GameButton>
         </div>

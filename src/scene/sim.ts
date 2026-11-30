@@ -8,7 +8,7 @@ import type { QualityProfile } from './quality'
 import { revealCtrl } from './reveal'
 import { buildClouds, buildScatter, hash, type ShapeName } from './shapes'
 import { SCATTER_CENTER_Y, TREE } from './tree'
-import { finishMorph, finishReveal, runtime, type Mode } from '../session/store'
+import { finishMorph, finishReveal, getPhotoTexture, runtime, type Mode } from '../session/store'
 
 export type Pose = {
   x: number
@@ -292,7 +292,12 @@ function stepPoints(
 function updatePhotos(dt: number, k: number) {
   const mode = runtime.morphing && morphElapsed < MORPH_BURST ? 'SCATTER' : runtime.mode
   const time = simTime
+  let count = 0, rank = -1
+  for (let i = 0; i < PHOTO_COUNT; i += 1) if (getPhotoTexture(i)) count += 1
   for (let i = 0; i < PHOTO_COUNT; i += 1) {
+    const present = Boolean(getPhotoTexture(i))
+    if (present) rank += 1
+    const progress = present ? (count > 1 ? rank / (count - 1) : 0.5) : i / Math.max(1, PHOTO_COUNT - 1)
     const pose = photoNow[i]
     let tx = 0
     let ty = 5
@@ -318,7 +323,7 @@ function updatePhotos(dt: number, k: number) {
       rx = 0.2
       s = 0.82
     } else if (mode === 'GALLERY') {
-      const t = i / PHOTO_COUNT
+      const t = progress
       const ang = t * Math.PI * 4 + time * 0.12
       const rad = 3.2 + t * 9.5
       tx = Math.cos(ang) * rad
@@ -327,7 +332,7 @@ function updatePhotos(dt: number, k: number) {
       ry = Math.atan2(tx, tz)
       s = 1.25
     } else if (mode === 'TREE') {
-      const t = 0.16 + (i / PHOTO_COUNT) * 0.68
+      const t = 0.16 + progress * 0.68
       const radius = TREE.radius * (1 - t)
       const angle = t * TREE.turns * Math.PI * 2 + 0.35
       tx = Math.cos(angle) * (radius + 0.55)
