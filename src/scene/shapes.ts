@@ -1,8 +1,8 @@
-import { fillElk, fillSanta } from './characters'
+import { fillSanta } from './characters'
 import { TREE } from './tree'
 import { CHRISTMAS_FONT } from './textFont'
 
-export type ShapeName = 'TREE' | 'GIFT' | 'HAT' | 'STOCKING' | 'TEXT' | 'ELK' | 'SANTA' | 'GALLERY'
+export type ShapeName = 'TREE' | 'GIFT' | 'HAT' | 'STOCKING' | 'TEXT' | 'SANTA' | 'GALLERY'
 
 export type Cloud = {
   positions: Float32Array
@@ -354,7 +354,6 @@ export function buildClouds(count: number): Record<ShapeName, Cloud> {
   const hat = make()
   const stocking = make()
   const text = make()
-  const elk = make()
   const santa = make()
   const gallery = make()
   fillTree(count, tree.positions, tree.colors)
@@ -362,7 +361,6 @@ export function buildClouds(count: number): Record<ShapeName, Cloud> {
   fillHat(count, hat.positions, hat.colors)
   samplePaint(count, stocking.positions, stocking.colors, 480, 560, 8.2, 11.2, 5.1, 1.15, paintStocking)
   samplePaint(count, text.positions, text.colors, 2048, 560, 20.2, 5.52, 5.5, 0.12, paintText, true)
-  fillElk(count, elk.positions, elk.colors)
   fillSanta(count, santa.positions, santa.colors)
   fillGalaxy(count, gallery.positions, gallery.colors)
   return {
@@ -371,7 +369,6 @@ export function buildClouds(count: number): Record<ShapeName, Cloud> {
     HAT: hat,
     STOCKING: stocking,
     TEXT: text,
-    ELK: elk,
     SANTA: santa,
     GALLERY: gallery,
   }

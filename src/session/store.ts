@@ -15,7 +15,6 @@ export type Mode =
   | 'HAT'
   | 'STOCKING'
   | 'TEXT'
-  | 'ELK'
   | 'SANTA'
   | 'GALLERY'
   | 'SCATTER'

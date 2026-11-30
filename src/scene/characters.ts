@@ -75,7 +75,7 @@ function sample(parts: Part[], count: number, positions: Float32Array, colors: F
   const normal = new THREE.Vector3()
   const light = new THREE.Vector3(-0.4, 0.65, 0.8).normalize()
   for (let i = 0; i < count; i += 1) {
-    // Stratification prevents narrow antler branches disappearing at phone counts.
+    // Stratification retains small details at phone particle counts.
     const pick = ((i + random(i + 41)) / count) * area
     let lo = 0, hi = faces.length - 1
     while (lo < hi) {
@@ -105,40 +105,6 @@ function sample(parts: Part[], count: number, positions: Float32Array, colors: F
     colors[o + 2] = face.part.color.b * shade
   }
   for (const part of parts) part.geometry.dispose()
-}
-
-export function fillElk(count: number, positions: Float32Array, colors: Float32Array) {
-  const { parts, oval, tube, ring } = sculptor()
-  const fur = '#c59357', shadow = '#926037', cream = '#f0d9a7', gold = '#e8c77c'
-  oval([-0.3, 3.7, 0], [2.45, 1.15, 0.85], fur, -0.04)
-  oval([1.25, 4.05, 0], [0.95, 1.35, 0.8], fur, -0.22)
-  oval([-1.8, 3.65, 0], [0.95, 1.2, 0.85], shadow, 0.2)
-  tube([[1.15, 4.1, 0], [1.75, 5.15, 0], [2.05, 6.35, 0]], 0.7, fur, 0.38)
-  oval([1.72, 5.05, 0.48], [0.36, 0.9, 0.28], cream, -0.28)
-  oval([2.2, 6.75, 0], [0.66, 0.83, 0.48], fur, 0.35)
-  oval([2.73, 6.42, 0.08], [0.77, 0.34, 0.37], fur, -0.2)
-  oval([3.3, 6.3, 0.1], [0.21, 0.22, 0.28], '#563e2b', 0, 2)
-  for (const side of [-1, 1]) {
-    oval([1.75, 7.25, side * 0.39], [0.23, 0.63, 0.14], fur, 0.65 * side)
-    oval([1.76, 7.3, side * 0.49], [0.12, 0.4, 0.045], cream, 0.65 * side)
-    oval([2.38, 6.85, side * 0.445], [0.13, 0.13, 0.055], cream, 0, 5)
-    oval([2.4, 6.85, side * 0.49], [0.08, 0.09, 0.04], '#241d17', 0, 7)
-    oval([2.42, 6.89, side * 0.525], [0.025, 0.028, 0.015], '#fff2cb', 0, 9)
-    const z = side * 0.42
-    tube([[2.05, 7.25, z], [1.6 + side * 0.25, 8.3, z], [1.25 + side * 0.5, 9.6, z], [1.55 + side * 0.65, 11.05, z]], 0.095, gold, 0.02, 3)
-    tube([[1.7 + side * 0.25, 8.3, z], [0.8 + side * 0.3, 8.8, z], [0.45 + side * 0.3, 9.45, z]], 0.068, gold, 0.012, 3)
-    tube([[1.3 + side * 0.45, 9.25, z], [2.25 + side * 0.45, 9.65, z], [2.65 + side * 0.45, 10.35, z]], 0.06, gold, 0.012, 3)
-    tube([[1.35 + side * 0.55, 10, z], [0.8 + side * 0.55, 10.6, z], [0.72 + side * 0.55, 11.2, z]], 0.045, gold, 0.009, 3)
-    const limbZ = side * 0.57
-    tube([[1.15, 3.5, limbZ], [1.25 + side * 0.13, 1.8, limbZ], [1.55 + side * 0.22, -0.65, limbZ]], 0.24, fur, 0.09)
-    tube([[-1.7, 3.65, limbZ], [-2.05, 2.3, limbZ], [-1.5 + side * 0.22, 1.05, limbZ], [-1.8 + side * 0.32, -0.65, limbZ]], 0.29, shadow, 0.095)
-    oval([1.61 + side * 0.22, -0.8, limbZ + 0.04], [0.24, 0.23, 0.21], '#5c4129')
-    oval([-1.74 + side * 0.32, -0.8, limbZ + 0.04], [0.25, 0.23, 0.22], '#5c4129')
-  }
-  tube([[-2.5, 4, 0], [-3, 4.4, 0], [-3.22, 4.38, 0]], 0.22, cream, 0.025)
-  ring([1.9, 5.8, 0], 0.48, 0.11, '#326c53', [1, 1, 0.86])
-  oval([1.96, 5.55, 0.57], [0.16, 0.2, 0.16], gold, 0, 3)
-  sample(parts, count, positions, colors)
 }
 
 function createSantaSleigh() {

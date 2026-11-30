@@ -277,7 +277,7 @@ function stepPoints(
     const t = time * motion[o + 1]
     const height = THREE.MathUtils.clamp((ty - TREE.y0) / TREE.height, 0, 1)
     const driftGain = runtime.mode === 'TEXT' ? 0.12
-      : runtime.mode === 'ELK' || runtime.mode === 'SANTA' ? 0.28
+      : runtime.mode === 'SANTA' ? 0.28
       : runtime.mode === 'TREE' ? 0.18 + (1 - height) ** 2 * 1.25 : 1
     const amplitude = motion[o + 2] * driftGain
     tx += Math.sin(t + phase) * amplitude
