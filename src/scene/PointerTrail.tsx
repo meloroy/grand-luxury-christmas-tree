@@ -4,12 +4,15 @@ import * as THREE from 'three'
 import { runtime } from '../session/store'
 import { getPalette } from './palette'
 import { getQuality } from './quality'
+import { gesturePointer } from '../gestures/play'
 
 /** Screen-space stardust: follows the pointer without deforming the scene. */
 export function PointerTrail() {
   const gl = useThree((state) => state.gl)
   const size = useThree((state) => state.size)
   const pointer = useRef({ x: 0, y: 0, previousX: 0, previousY: 0, active: false, dragging: false, fresh: true })
+  const handTrail = useRef({ x: 0, y: 0, previousX: 0, previousY: 0, active: true, dragging: false, fresh: true })
+  const wasHand = useRef(false)
   const reduced = useRef(false)
   const count = getQuality().tier === 'desktop' ? 180 : 96
   const dust = useMemo(() => ({
@@ -109,7 +112,10 @@ export function PointerTrail() {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
-    const p = pointer.current
+    const hand = gesturePointer.active
+    const p = hand ? handTrail.current : pointer.current
+    if (hand) { p.x = gesturePointer.x * size.width; p.y = gesturePointer.y * size.height }
+    if (wasHand.current !== hand) { p.fresh = true; wasHand.current = hand }
     const enabled = runtime.phase === 'play' && runtime.mode !== 'FOCUS' && !reduced.current && !document.hidden
     if (p.fresh) { p.previousX = p.x; p.previousY = p.y; p.fresh = false }
     const dx = p.x - p.previousX, dy = p.y - p.previousY

@@ -516,6 +516,7 @@ export function writeParticles(mesh: THREE.InstancedMesh) {
   if (!colors) return
   const glow = 0.07 + 0.93 * power
   const palette = getPalette()
+  const highlight = viewMode() === 'TREE' ? palette.treeSecondary : palette.secondary
   for (let i = 0; i < particleCount; i += 1) {
     const o = i * 3
     const tw = 0.8 + 0.2 * Math.sin(simTime * (2.1 + phase[i]) + phase[i] * 6.2)
@@ -528,9 +529,9 @@ export function writeParticles(mesh: THREE.InstancedMesh) {
     let b = col[o + 2]
     if (accent[i] && power > 0.35 && !hasClassicColors(viewMode())) {
       const mix = 0.42
-      const tr = palette.secondary.r
-      const tg = palette.secondary.g
-      const tb = palette.secondary.b
+      const tr = highlight.r
+      const tg = highlight.g
+      const tb = highlight.b
       r = r * (1 - mix) + tr * mix
       g = g * (1 - mix) + tg * mix
       b = b * (1 - mix) + tb * mix

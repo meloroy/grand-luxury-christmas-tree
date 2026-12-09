@@ -1,11 +1,14 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getQuality } from './quality'
 import { hash } from './shapes'
 import { getPalette } from './palette'
 import { getPower } from './sim'
 import { TREE } from './tree'
+import { getGesturePlay } from '../gestures/play'
+import { runtime } from '../session/store'
+import { useReducedMotion } from './useReducedMotion'
 
 function snowTexture() {
   const canvas = document.createElement('canvas')
@@ -111,29 +114,45 @@ export function SnowGround() {
 }
 
 export function SnowFall({ count }: { count: number }) {
+  const reduced = useReducedMotion()
+  const strength = useRef(0)
+  const material = useRef<THREE.PointsMaterial>(null)
+  const extra = Math.min(560, Math.round(count * 0.8))
+  const capacity = count + extra
   const map = useMemo(() => snowTexture(), [])
   const positions = useMemo(() => {
-    const array = new Float32Array(count * 3)
-    for (let i = 0; i < count; i += 1) {
+    const array = new Float32Array(capacity * 3)
+    for (let i = 0; i < capacity; i += 1) {
       array[i * 3] = (Math.random() - 0.5) * 36
       array[i * 3 + 1] = Math.random() * 24 - 4
       array[i * 3 + 2] = (Math.random() - 0.5) * 28
     }
     return array
-  }, [count])
-  const speeds = useMemo(() => Float32Array.from({ length: count }, () => 0.35 + Math.random() * 0.9), [count])
+  }, [capacity])
+  const speeds = useMemo(() => Float32Array.from({ length: capacity }, () => 0.35 + Math.random() * 0.9), [capacity])
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geo.setDrawRange(0, count)
     return geo
-  }, [positions])
+  }, [positions, count])
+
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => map.dispose(), [map])
 
   useFrame((_, dt) => {
+    if (document.hidden) return
+    const step = Math.min(dt, 0.05)
+    const snowing = runtime.phase === 'play' && getGesturePlay().snowUntil > performance.now()
+    const target = snowing ? (reduced ? 0.3 : 1) : 0
+    strength.current += (target - strength.current) * (1 - Math.exp(-step * 2.2))
+    geometry.setDrawRange(0, count + Math.floor(extra * strength.current))
+    if (material.current) material.current.opacity = 0.42 + strength.current * 0.12
     const attr = geometry.getAttribute('position') as THREE.BufferAttribute
     const array = attr.array as Float32Array
-    for (let i = 0; i < count; i += 1) {
-      array[i * 3 + 1] -= speeds[i] * dt
-      array[i * 3] += Math.sin(array[i * 3 + 1] * 0.4 + i) * dt * 0.15
+    for (let i = 0; i < capacity; i += 1) {
+      array[i * 3 + 1] -= speeds[i] * step * (reduced ? 0.35 : 1 + strength.current * 0.7)
+      array[i * 3] += Math.sin(array[i * 3 + 1] * 0.4 + i) * step * (reduced ? 0.04 : 0.15 + strength.current * 0.26)
       if (array[i * 3 + 1] < -4) {
         array[i * 3 + 1] = 18
         array[i * 3] = (Math.random() - 0.5) * 36
@@ -146,6 +165,7 @@ export function SnowFall({ count }: { count: number }) {
   return (
     <points geometry={geometry} frustumCulled={false} renderOrder={3}>
       <pointsMaterial
+        ref={material}
         map={map}
         color="#fff1c9"
         size={0.08}

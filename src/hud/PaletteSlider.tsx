@@ -87,14 +87,8 @@ export function PaletteSlider() {
         <span>配色</span>
       </button>
       {open ? <div id="tree-palette-panel" className="palette-panel">
-      <div className="palette-heading">
-        <span id="tree-palette-label">配色</span>
-        <button className="palette-collapse" type="button" onClick={close} aria-label="收起配色面板" title="收起">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-      </div>
       <div className="palette-options">
-        <div className="palette-labels" role="radiogroup" aria-labelledby="tree-palette-label" onKeyDown={(event) => selectWithKeys(event)}>
+        <div className="palette-labels" role="radiogroup" aria-label="圣诞树配色" onKeyDown={(event) => selectWithKeys(event)}>
           {PALETTES.map((palette, item) => <GameButton key={palette.name} className="palette-choice" role="radio"
             ref={(node) => { options.current[item] = node }}
             aria-checked={item === index} tabIndex={item === index ? 0 : -1}

@@ -12,6 +12,7 @@ import { getPower, mountSim, stepSim } from './sim'
 import { SnowGround } from './Snow'
 import { Star } from './Star'
 import { getPalette } from './palette'
+import { GestureOrnaments } from './GestureOrnaments'
 
 
 export function Showcase() {
@@ -61,6 +62,7 @@ export function Showcase() {
         <Ribbons />
         <PhotoWall />
         <Ornaments />
+        <GestureOrnaments />
         <Star />
       </group>
     </>

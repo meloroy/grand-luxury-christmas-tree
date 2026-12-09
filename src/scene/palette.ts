@@ -6,6 +6,7 @@ export const PALETTES = [
   { name: '蓝紫色', swatch: '#9990f2', primary: [0.2, 0.51, 1], secondary: [0.7, 0.35, 1], star: [0.79, 0.82, 1], gradient: 0.2 },
   { name: '白金色', swatch: '#e8d5a0', primary: [0.78, 0.85, 0.92], secondary: [1, 0.8, 0.35], star: [1, 0.92, 0.69], gradient: 0.15 },
   { name: '薄荷绿金', swatch: '#85d9b2', primary: [0.22, 0.92, 0.69], secondary: [1, 0.88, 0.36], star: [0.91, 0.84, 0.2], gradient: 0 },
+  { name: '翡翠香槟金', swatch: '#27866b', primary: [0.008, 0.2, 0.105], secondary: [0.66, 0.47, 0.22], treeSecondary: [0.25, 0.3, 0.055], star: [1, 0.67, 0.25], gradient: 0.08 },
 ] as const
 
 const KEY = 'christmas-tree-palette'
@@ -17,10 +18,14 @@ try {
 } catch { /* Use the green palette when storage is unavailable. */ }
 
 const color = (rgb: readonly [number, number, number]) => new Color().setRGB(...rgb)
-const targets = PALETTES.map((palette) => ({ primary: color(palette.primary), secondary: color(palette.secondary), star: color(palette.star) }))
+const targets = PALETTES.map((palette) => ({
+  primary: color(palette.primary), secondary: color(palette.secondary),
+  treeSecondary: color('treeSecondary' in palette ? palette.treeSecondary : palette.secondary), star: color(palette.star),
+}))
 const current = {
   primary: targets[selected].primary.clone(),
   secondary: targets[selected].secondary.clone(),
+  treeSecondary: targets[selected].treeSecondary.clone(),
   star: targets[selected].star.clone(),
   gradient: PALETTES[selected].gradient as number,
 }
@@ -44,6 +49,7 @@ export function stepPalette(dt: number) {
   const ease = 1 - Math.exp(-Math.max(0, Math.min(dt, 0.1)) * 5)
   current.primary.lerp(targets[selected].primary, ease)
   current.secondary.lerp(targets[selected].secondary, ease)
+  current.treeSecondary.lerp(targets[selected].treeSecondary, ease)
   current.star.lerp(targets[selected].star, ease)
   current.gradient += (PALETTES[selected].gradient - current.gradient) * ease
 }

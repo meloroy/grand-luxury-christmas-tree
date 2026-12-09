@@ -109,7 +109,7 @@ textarea {
 .dock-actions .dock-button { min-width: 108px; min-height: 44px; padding: 0 20px; letter-spacing: .12em; }
 .dock-actions { gap: 12px; }
 @media (max-width: 480px) {
-  .dock .dock-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 380px); gap: 8px; }
+  .dock .dock-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 300px); gap: 8px; }
   .dock-actions .dock-button { min-width: 0; padding: 0 8px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -360,6 +360,58 @@ h2 {
 
 
 .dock[hidden] { display: none; }
+.gesture-camera-tools {
+  position: fixed; z-index: 25; top: calc(max(.6rem, env(safe-area-inset-top)) + 66px);
+  right: max(.6rem, env(safe-area-inset-right)); width: 64px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.gesture-help {
+  min-height: 44px; padding: 4px; border: 0; background: transparent;
+  color: color-mix(in srgb, var(--ui-accent) 20%, #e6e8df); font-size: 11px; cursor: pointer;
+}
+.gesture-help:hover { color: #fff; }
+.gesture-help:focus-visible { outline: 1px solid var(--ui-accent); outline-offset: 2px; }
+.gesture-guide {
+  --gesture-guide-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  position: fixed; inset: 0; margin: auto; padding: 0; width: min(448px, calc(100vw - 32px));
+  max-width: none; max-height: var(--gesture-guide-height);
+  overflow: hidden; border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, #5c665e);
+  border-radius: 1px; background: #080f11; color: #f6ecd4;
+  overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ui-accent) 40%, #273c37) #080f11;
+}
+.gesture-guide::backdrop { background: rgba(0, 0, 0, .72); }
+.gesture-guide[open] { animation: gesture-guide-reveal 220ms cubic-bezier(.16,1,.3,1); }
+.gesture-guide-body { padding: 24px 28px; display: flex; flex-direction: column; max-height: calc(var(--gesture-guide-height) - 2px); }
+.gesture-guide-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 16px; }
+.gesture-guide-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-right: 8px; scrollbar-width: thin; scrollbar-color: #5d8875 #080f11; }
+.gesture-guide-header h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: .06em; outline: none; }
+.gesture-guide-close { width: 44px; padding: 0; flex: 0 0 44px; }
+.gesture-guide-intro { margin: 12px 0 20px; color: #c1cdc5; font-size: 13px; line-height: 1.8; }
+.gesture-guide-list { margin: 0; padding: 0; list-style: none; }
+.gesture-guide-list li { display: flex; align-items: center; gap: 18px; padding: 14px 0; }
+.gesture-guide-list li + li { border-top: 1px solid rgba(200, 221, 206, .12); }
+.gesture-guide-icon { flex: 0 0 52px; color: color-mix(in srgb, var(--ui-accent) 65%, #f6ecd4); }
+.gesture-guide-list h3 { margin: 0 0 5px; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+.gesture-guide-list p { margin: 0; color: #c1cdc5; font-size: 12px; line-height: 1.75; }
+.gesture-guide-tips { margin-top: 18px; color: #c1cdc5; font-size: 12px; line-height: 1.8; }
+.gesture-guide-tips p { margin: 0 0 6px; }
+.gesture-guide-footer { margin-top: 18px; flex: 0 0 auto; }
+.gesture-guide-footer > p { margin: 0 0 16px; color: #c1cdc5; font-size: 11px; line-height: 1.8; }
+.gesture-guide-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 3px 0; }
+.gesture-guide-actions .game-button { min-width: 116px; }
+@keyframes gesture-guide-reveal { from { opacity: .55; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (min-width: 640px) { .gesture-camera-tools { top: calc(max(.6rem, env(safe-area-inset-top)) + 98px); width: 96px; } }
+@media (max-width: 480px) {
+  .gesture-guide-body { padding: 20px; }
+  .gesture-guide-header h2 { font-size: 23px; }
+  .gesture-guide-list li { gap: 14px; padding: 12px 0; }
+  .gesture-guide-actions .game-button { flex: 1; min-width: 0; padding: 0 12px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .gesture-camera-tools { top: calc(max(.6rem, env(safe-area-inset-top)) + 58px); width: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .gesture-guide[open] { animation: none; } }
 .photo-navigation {
   position: fixed; z-index: 24; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
   transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
@@ -387,6 +439,24 @@ h2 {
   position: fixed; z-index: 22; top: 50%; right: max(10px, env(safe-area-inset-right));
   transform: translateY(-50%); color: #e4c98b;
 }
+.music-control {
+  position: fixed; z-index: 22; top: calc(50% + 62px); right: max(10px, env(safe-area-inset-right));
+  transform: translateY(-50%);
+}
+.more-control {
+  position: fixed; z-index: 22; top: calc(50% + 124px); right: max(10px, env(safe-area-inset-right));
+  transform: translateY(-50%);
+}
+.palette-panel.more-panel { top: auto; bottom: 0; transform: none; width: 156px; animation-name: more-reveal; }
+.more-options { display: grid; grid-template-rows: repeat(4, 44px); }
+.palette-choice.more-choice .game-button-content { grid-template-columns: 16px minmax(0, 1fr); gap: 10px; }
+.more-choice:not(:disabled):hover { background: color-mix(in srgb, var(--ui-accent) 12%, #0a1019); }
+@keyframes more-reveal { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.share-status {
+  position: fixed; z-index: 30; left: 50%; bottom: max(80px, calc(env(safe-area-inset-bottom) + 64px));
+  transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 16px;
+  background: rgba(5,10,15,.94); color: #e7eef5; font-size: 12px; line-height: 1.7; text-align: center; pointer-events: none;
+}
 .palette-trigger {
   width: 44px; min-height: 54px; padding: 4px 0; font-size: 10px; line-height: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
@@ -403,16 +473,10 @@ h2 {
   border-radius: 1px; background: rgba(5,10,15,.96); color: #e7eef5; font-size: 10px;
   box-shadow: 0 8px 24px rgba(0,0,0,.3); animation: palette-reveal 180ms ease-out;
 }
-.palette-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.palette-heading > span { font-size: 12px; padding-left: 3px; letter-spacing: .08em; }
-.palette-collapse {
-  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 0; background: transparent; color: #c4ccd5; cursor: pointer;
-}
-.palette-trigger:hover, .palette-collapse:hover { color: #fff; }
-.palette-trigger:focus-visible, .palette-collapse:focus-visible { outline: 1px solid var(--ui-accent); outline-offset: 2px; }
+.palette-trigger:hover { color: #fff; }
+.palette-trigger:focus-visible { outline: 1px solid var(--ui-accent); outline-offset: 2px; }
 .palette-options { display: block; }
-.palette-labels { display: grid; grid-template-rows: repeat(4, 44px); min-width: 0; }
+.palette-labels { display: grid; grid-auto-rows: 44px; min-width: 0; }
 .palette-choice { width: 100%; min-width: 0; padding: 0 6px; border: 0; background: transparent; box-shadow: none; letter-spacing: .03em; font-size: 12px; }
 .palette-choice .game-button-content { display: grid; grid-template-columns: 7px minmax(0, 1fr) 12px; gap: 6px; text-align: left; }
 .palette-choice .game-button-content > span { white-space: nowrap; }
@@ -423,7 +487,7 @@ h2 {
 .palette-choice[aria-checked="true"] .palette-check { opacity: 1; }
 .palette-labels i { width: 7px; height: 7px; border-radius: 50%; }
 @keyframes palette-reveal { from { opacity: 0; transform: translate(6px,-50%); } to { opacity: 1; transform: translate(0,-50%); } }
-@media (max-width: 600px) { .palette-control { right: max(4px, env(safe-area-inset-right)); } }
+@media (max-width: 600px) { .palette-control, .music-control, .more-control { right: max(4px, env(safe-area-inset-right)); } }
 @media (prefers-reduced-motion: reduce) { .palette-panel { animation: none; } }
 
 @media (pointer: coarse) {

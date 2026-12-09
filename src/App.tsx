@@ -5,6 +5,7 @@ import { ConfirmNew, StartGate } from './hud/StartGate'
 import { Controls } from './hud/Controls'
 import { PhotoControls } from './hud/PhotoControls'
 import { PaletteSlider } from './hud/PaletteSlider'
+import { MusicToggle } from './hud/MusicToggle'
 import { Experience } from './scene/Experience'
 import { getQuality } from './scene/quality'
 import { bootSession, nextPhoto, nextShape, runtime } from './session/store'
@@ -90,6 +91,7 @@ export default function App() {
       <Controls />
       <PhotoControls />
       <PaletteSlider />
+      <MusicToggle />
       <ConfirmNew />
     </div>
   )

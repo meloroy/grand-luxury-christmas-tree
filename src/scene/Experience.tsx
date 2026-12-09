@@ -8,6 +8,7 @@ import { Showcase } from './Showcase'
 import { SnowFall } from './Snow'
 import { Starfield } from './Starfield'
 import { PointerTrail } from './PointerTrail'
+import { SceneCapture } from './SceneCapture'
 
 export function Experience() {
   const phase = useSession().phase
@@ -37,6 +38,7 @@ export function Experience() {
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
             <Vignette offset={0.2} darkness={0.55} />
           </EffectComposer>
+          <SceneCapture />
         </>
       ) : null}
     </>

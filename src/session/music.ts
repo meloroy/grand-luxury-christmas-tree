@@ -1,17 +1,14 @@
-import { runtime, setTrack } from './store'
+import { runtime, setMusicMuted } from './store'
 
 let audio: HTMLAudioElement | null = null
-let track: 1 | 2 = 1
 let started = false
+let starting = false
+let generation = 0
 let fade = 0
-
-function url(next: 1 | 2) {
-  return `${import.meta.env.BASE_URL}${next}.mp3`
-}
 
 function element() {
   if (!audio) {
-    audio = new Audio(url(1))
+    audio = new Audio(`${import.meta.env.BASE_URL}1.mp3`)
     audio.loop = true
     audio.preload = 'auto'
     audio.volume = 0
@@ -20,12 +17,17 @@ function element() {
 }
 
 export function startMusic() {
+  if (runtime.musicMuted) return
   const node = element()
   node.loop = true
-  if (started && !node.paused) return
+  if (starting || (started && !node.paused)) return
+  const request = ++generation
+  starting = true
+  node.volume = 0
   void node
     .play()
     .then(() => {
+      if (request !== generation || runtime.musicMuted) return
       started = true
       if (fade) return
       fade = window.setInterval(() => {
@@ -38,28 +40,28 @@ export function startMusic() {
       }, 90)
     })
     .catch(() => {
-      started = false
+      if (request === generation) started = false
+    })
+    .finally(() => {
+      if (request === generation) starting = false
     })
 }
 
 export function pauseMusic() {
+  generation += 1
+  starting = false
   if (fade) window.clearInterval(fade)
   fade = 0
   audio?.pause()
   started = false
 }
 
-export function toggleMusic() {
-  track = track === 1 ? 2 : 1
-  const node = element()
-  node.src = url(track)
-  node.loop = true
-  node.volume = 0.58
-  started = true
-  void node.play().catch(() => {
-    started = false
-  })
-  setTrack(track)
+export function toggleMusicMuted() {
+  const muted = !runtime.musicMuted
+  setMusicMuted(muted)
+  if (audio) audio.muted = muted
+  if (muted) pauseMusic()
+  else startMusic()
 }
 
 export function installMusicUnlock() {

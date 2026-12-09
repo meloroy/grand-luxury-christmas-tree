@@ -2,7 +2,7 @@ import { fillSanta } from './characters'
 import { TREE } from './tree'
 import { CHRISTMAS_FONT } from './textFont'
 
-export type ShapeName = 'TREE' | 'GIFT' | 'HAT' | 'STOCKING' | 'TEXT' | 'SANTA' | 'GALLERY'
+export type ShapeName = 'TREE' | 'GIFT' | 'HAT' | 'TEXT' | 'SANTA' | 'GALLERY'
 
 export type Cloud = {
   positions: Float32Array
@@ -198,37 +198,6 @@ function fillHat(count: number, positions: Float32Array, colors: Float32Array) {
   }
 }
 
-function paintStocking(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.clearRect(0, 0, w, h)
-  ctx.beginPath()
-  ctx.moveTo(190, 36)
-  ctx.lineTo(330, 36)
-  ctx.lineTo(318, 300)
-  ctx.quadraticCurveTo(330, 390, 250, 430)
-  ctx.lineTo(70, 468)
-  ctx.quadraticCurveTo(28, 440, 58, 392)
-  ctx.lineTo(168, 352)
-  ctx.quadraticCurveTo(196, 330, 188, 270)
-  ctx.lineTo(190, 36)
-  ctx.closePath()
-  ctx.save()
-  ctx.clip()
-  const stripes = ['#f4f1ea', '#e10600', '#f0d078', '#1f8f45', '#f7f7f7', '#d0121c', '#e6c15a', '#157a3a', '#f3efe4']
-  for (let i = 0; i < stripes.length; i += 1) {
-    ctx.fillStyle = stripes[i]
-    ctx.fillRect(0, 20 + i * 54, w, 54)
-  }
-  ctx.restore()
-  ctx.fillStyle = '#f7f7f7'
-  ctx.fillRect(184, 30, 154, 78)
-  ctx.strokeStyle = '#f7f7f7'
-  ctx.lineWidth = 12
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.arc(318, 62, 26, Math.PI * 0.95, Math.PI * 1.85)
-  ctx.stroke()
-}
-
 function paintText(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.clearRect(0, 0, w, h)
   ctx.fillStyle = '#ffe6ae'
@@ -352,14 +321,12 @@ export function buildClouds(count: number): Record<ShapeName, Cloud> {
   const tree = make()
   const gift = make()
   const hat = make()
-  const stocking = make()
   const text = make()
   const santa = make()
   const gallery = make()
   fillTree(count, tree.positions, tree.colors)
   fillGift(count, gift.positions, gift.colors)
   fillHat(count, hat.positions, hat.colors)
-  samplePaint(count, stocking.positions, stocking.colors, 480, 560, 8.2, 11.2, 5.1, 1.15, paintStocking)
   samplePaint(count, text.positions, text.colors, 2048, 560, 20.2, 5.52, 5.5, 0.12, paintText, true)
   fillSanta(count, santa.positions, santa.colors)
   fillGalaxy(count, gallery.positions, gallery.colors)
@@ -367,7 +334,6 @@ export function buildClouds(count: number): Record<ShapeName, Cloud> {
     TREE: tree,
     GIFT: gift,
     HAT: hat,
-    STOCKING: stocking,
     TEXT: text,
     SANTA: santa,
     GALLERY: gallery,

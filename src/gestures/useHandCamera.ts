@@ -1,13 +1,12 @@
 import type { HandLandmarker } from '@mediapipe/tasks-vision'
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
-import { nextPhoto, nextShape, runtime, setCamera, setMode, type Mode } from '../session/store'
+import { runtime, setCamera } from '../session/store'
+import { HandGestureEngine } from './recognizer'
+import { gestureFeedback, gesturePointer } from './play'
+import { performHandAction } from './actions'
 
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
-
-const HOLD_MS = 420
-const TIPS = [4, 8, 12, 16, 20]
-type HandAction = Mode | 'NEXT'
 
 function isPermissionError(error: unknown) {
   return (
@@ -42,35 +41,12 @@ function prepareInlineVideo(video: HTMLVideoElement) {
   video.setAttribute('webkit-playsinline', 'true')
 }
 
-function gestureFromLandmarks(landmarks: { x: number; y: number }[]): HandAction | null {
-  const wrist = landmarks[0]
-  const thumb = landmarks[4]
-  const index = landmarks[8]
-  if (!wrist || !thumb || !index) return null
-  const pinch = Math.hypot(thumb.x - index.x, thumb.y - index.y)
-  if (pinch < 0.05) return 'FOCUS'
-  const extended = (tip: number, joint: number) => {
-    const end = landmarks[tip]
-    const bend = landmarks[joint]
-    if (!end || !bend) return false
-    return Math.hypot(end.x - wrist.x, end.y - wrist.y) > Math.hypot(bend.x - wrist.x, bend.y - wrist.y) * 1.25
-  }
-  if (extended(8, 6) && extended(12, 10) && !extended(16, 14) && !extended(20, 18)) return 'NEXT'
-  let sum = 0
-  for (const tip of TIPS) {
-    const point = landmarks[tip]
-    if (!point) return null
-    sum += Math.hypot(point.x - wrist.x, point.y - wrist.y)
-  }
-  const average = sum / TIPS.length
-  if (average < 0.25) return 'TREE'
-  if (average > 0.4) return 'SCATTER'
-  return null
-}
-
-export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
+export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>, paused = false) {
   const stopRef = useRef<(() => void) | null>(null)
   const session = useRef(0)
+  const pausedRef = useRef(paused)
+
+  useEffect(() => { pausedRef.current = paused }, [paused])
 
   const stop = useCallback(() => {
     session.current += 1
@@ -79,6 +55,7 @@ export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
     runtime.handActive = false
     runtime.handX = 0
     runtime.handY = 0
+    gesturePointer.active = false
     setCamera({ on: false, busy: false })
   }, [])
 
@@ -87,6 +64,7 @@ export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
     const video = videoRef.current
     if (!video || !navigator.mediaDevices?.getUserMedia) {
       setCamera({ on: false, busy: false, error: true })
+      gestureFeedback('手势暂未开启，请检查摄像头权限')
       window.setTimeout(() => setCamera({ error: false }), 1200)
       return
     }
@@ -115,12 +93,14 @@ export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
       runtime.handActive = false
       runtime.handX = 0
       runtime.handY = 0
+      gesturePointer.active = false
     }
 
     const fail = () => {
       release()
       if (session.current !== id) return
       setCamera({ on: false, busy: false, error: true })
+      gestureFeedback('手势未能启动，请检查摄像头权限和网络')
       window.setTimeout(() => setCamera({ error: false }), 1400)
     }
 
@@ -186,11 +166,19 @@ export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
       let lastStamp = -1
       let smoothX = 0.5
       let smoothY = 0.5
-      const hold = { mode: null as HandAction | null, since: 0, fired: false }
+      const gestures = new HandGestureEngine()
 
       const tick = (now: number) => {
         if (cleaned || !landmarker) return
         raf = requestAnimationFrame(tick)
+        if (pausedRef.current || runtime.photoEditing || document.hidden || runtime.phase !== 'play') {
+          gesturePointer.active = false
+          runtime.handActive = false
+          runtime.handX = 0
+          runtime.handY = 0
+          gestures.reset()
+          return
+        }
         if (document.hidden || now - lastDetect < 50 || video.readyState < 2) return
         lastDetect = now
         const stamp = Math.max(lastStamp + 1, now)
@@ -203,51 +191,27 @@ export function useHandCamera(videoRef: RefObject<HTMLVideoElement | null>) {
         }
         const landmarks = result.landmarks[0]
         if (!landmarks) {
+          gesturePointer.active = false
           smoothX += (0.5 - smoothX) * 0.22
           smoothY += (0.5 - smoothY) * 0.22
           runtime.handActive = false
           runtime.handX = 0
           runtime.handY = 0
-          hold.mode = null
-          hold.fired = false
+          gestures.reset()
           return
         }
         const palm = landmarks[9] ?? landmarks[0]
         smoothX += (1 - palm.x - smoothX) * 0.35
         smoothY += (palm.y - smoothY) * 0.35
-        runtime.handActive = true
+        const { pose, action } = gestures.update(landmarks, now, runtime.mode === 'FOCUS', video.videoWidth / Math.max(1, video.videoHeight))
+        gesturePointer.active = pose === 'POINT' && runtime.mode !== 'FOCUS'
+        gesturePointer.x = 1 - landmarks[8].x
+        gesturePointer.y = landmarks[8].y
+        runtime.handActive = pose !== 'POINT'
         runtime.handX = smoothX - 0.5
         runtime.handY = smoothY - 0.5
 
-        const desired = gestureFromLandmarks(landmarks)
-        if (runtime.photoEditing) { hold.mode = null; hold.fired = false; return }
-        if (!desired) {
-          hold.mode = null
-          hold.fired = false
-          return
-        }
-        if (hold.mode !== desired) {
-          hold.mode = desired
-          hold.since = now
-          hold.fired = false
-          return
-        }
-        if (now - hold.since < HOLD_MS || hold.fired) return
-        if (runtime.mode === 'FOCUS' && (desired === 'FOCUS' || desired === 'NEXT')) {
-          nextPhoto(1, 'gesture')
-          hold.fired = true
-          return
-        }
-        if (runtime.gestureLock) {
-          if (desired === runtime.gestureLock) return
-          runtime.gestureLock = null
-          hold.since = now
-          hold.fired = false
-          return
-        }
-        if (desired === 'NEXT') nextShape(1, 'gesture')
-        else setMode(desired, 'gesture')
-        hold.fired = true
+        if (action) performHandAction(action, now)
       }
 
       raf = requestAnimationFrame(tick)

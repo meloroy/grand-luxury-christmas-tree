@@ -1,17 +1,48 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useHandCamera } from '../gestures/useHandCamera'
-import { startMusic, toggleMusic } from '../session/music'
+import { startMusic } from '../session/music'
 import { openPhotoSetup, requestNewRecord, runtime, setMode, useSession } from '../session/store'
-import { GameButton } from './GameButton'
+import { GestureGuide } from './GestureGuide'
+import { MoreMenu } from './MoreMenu'
+import { shareMemory } from '../session/share'
+import { useGesturePlay } from '../gestures/play'
 
 export function Controls() {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const { start, stop } = useHandCamera(videoRef)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const sharingRef = useRef(false)
+  const [shareStatus, setShareStatus] = useState('')
   const hud = useSession()
+  const gesturePlay = useGesturePlay()
+  const { start, stop } = useHandCamera(videoRef, guideOpen || moreOpen || sharing || hud.confirmNew)
 
   useEffect(() => {
-    if (hud.phase !== 'play') stop()
+    if (hud.phase !== 'play') { stop(); setGuideOpen(false); setMoreOpen(false); setShareStatus('') }
   }, [hud.phase, stop])
+
+  useEffect(() => {
+    if (!shareStatus || sharing) return
+    const timer = window.setTimeout(() => setShareStatus(''), 4500)
+    return () => window.clearTimeout(timer)
+  }, [shareStatus, sharing])
+
+  const share = async () => {
+    if (sharingRef.current) return
+    sharingRef.current = true
+    setSharing(true)
+    setShareStatus('正在准备回忆图片…')
+    try {
+      const result = await shareMemory()
+      if (runtime.phase === 'play') setShareStatus(result === 'saved' ? '回忆图片已保存，可发送给朋友' : result === 'shared' ? '回忆已分享' : '')
+    } catch {
+      if (runtime.phase === 'play') setShareStatus('暂时未能生成图片，请再试一次')
+    } finally {
+      sharingRef.current = false
+      setSharing(false)
+    }
+  }
 
   if (hud.phase !== 'play') return null
 
@@ -29,48 +60,18 @@ export function Controls() {
             : 'pointer-events-none fixed top-0 left-0 h-px w-px opacity-0'
         }
       />
-      <div className="dock" hidden={hud.mode === 'FOCUS'}>
-        <div className="dock-actions">
-          <GameButton
-            type="button"
-            className={`hud-button dock-button ${hud.mode === 'FOCUS' ? 'is-on' : ''}`}
-            onClick={() => {
-              startMusic()
-              if (!hud.filled) void openPhotoSetup()
-              else if (hud.mode === 'FOCUS') setMode(runtime.formed, 'user')
-              else setMode('FOCUS', 'user')
-            }}
-          >
-            <span>{hud.filled ? '查看照片' : '添加照片'}</span>
-          </GameButton>
-          <GameButton
-            type="button"
-            className={`hud-button dock-button ${hud.cameraBusy ? 'is-busy' : ''} ${hud.cameraError ? 'is-error' : ''}`}
-            aria-pressed={hud.cameraOn}
-            aria-busy={hud.cameraBusy}
-            onClick={() => {
-              startMusic()
-              if (hud.cameraOn || hud.cameraBusy) stop()
-              else void start()
-            }}
-          >
-            <span>{hud.cameraBusy ? '取消开启' : hud.cameraOn ? '关闭手势' : '开启手势'}</span>
-          </GameButton>
-          <GameButton
-            type="button"
-            className="hud-button dock-button"
-            onClick={() => {
-              startMusic()
-              toggleMusic()
-            }}
-          >
-            <span>切换音乐</span>
-          </GameButton>
-          <GameButton type="button" className="hud-button dock-button" onClick={() => requestNewRecord()}>
-            <span>新建回忆</span>
-          </GameButton>
-        </div>
-      </div>
+      {hud.cameraOn || hud.cameraBusy ? <div className="gesture-camera-tools">
+        <button type="button" className="gesture-help" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>手势说明</button>
+        {hud.mode === 'FOCUS' ? <button type="button" className="gesture-help" onClick={stop}>关闭手势</button> : null}
+      </div> : null}
+      <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} cameraOn={hud.cameraOn} cameraBusy={hud.cameraBusy} sharing={sharing}
+        onPhotos={() => { startMusic(); if (!hud.filled) void openPhotoSetup(); else setMode('FOCUS', 'user') }}
+        onCamera={() => { startMusic(); if (hud.cameraOn || hud.cameraBusy) stop(); else setGuideOpen(true) }}
+        onNew={requestNewRecord} onShare={() => { void share() }} />
+      {shareStatus ? <p className="share-status" role="status">{shareStatus}</p> : null}
+      {!shareStatus && gesturePlay.message ? <p className="share-status gesture-feedback" role="status">{gesturePlay.message}</p> : null}
+      {guideOpen ? <GestureGuide enabled={hud.cameraOn || hud.cameraBusy} hasPhotos={hud.filled > 0}
+        onClose={() => setGuideOpen(false)} onStart={() => { setGuideOpen(false); void start() }} /> : null}
     </>
   )
 }

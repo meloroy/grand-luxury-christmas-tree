@@ -6,6 +6,7 @@ import { loadChristmasFont } from '../scene/textFont'
 import { requestReveal } from '../scene/reveal'
 import { SHAPES } from '../scene/modes'
 import { idbGet, idbSet, type DraftRecord, type SavedRecord } from './db'
+import { resetGesturePlay } from '../gestures/play'
 
 export type Phase = 'boot' | 'choice' | 'upload' | 'opening' | 'reveal' | 'play'
 
@@ -13,7 +14,6 @@ export type Mode =
   | 'TREE'
   | 'GIFT'
   | 'HAT'
-  | 'STOCKING'
   | 'TEXT'
   | 'SANTA'
   | 'GALLERY'
@@ -43,7 +43,7 @@ export type Snapshot = {
   saveError: boolean
   hasRecord: boolean
   confirmNew: boolean
-  track: 1 | 2
+  musicMuted: boolean
 }
 
 const SLOT_COUNT = PHOTO_COUNT
@@ -68,7 +68,7 @@ export const runtime = {
   saveError: false,
   hasRecord: false,
   confirmNew: false,
-  track: 1 as 1 | 2,
+  musicMuted: false,
   status: '',
 }
 
@@ -153,7 +153,7 @@ function blankSnapshot(): Snapshot {
     saveError: runtime.saveError,
     hasRecord: runtime.hasRecord,
     confirmNew: runtime.confirmNew,
-    track: runtime.track,
+    musicMuted: runtime.musicMuted,
   }
 }
 
@@ -181,7 +181,7 @@ function publish() {
     saveError: runtime.saveError,
     hasRecord: runtime.hasRecord,
     confirmNew: runtime.confirmNew,
-    track: runtime.track,
+    musicMuted: runtime.musicMuted,
   }
   for (const listener of listeners) listener()
 }
@@ -447,6 +447,7 @@ export async function confirmNewRecord() {
     await savePhotoEdits()
     if (runtime.saveError && countFilled() > 0) return
   }
+  resetGesturePlay()
   runtime.morphing = false
   clearPhotos()
   runtime.mode = 'TREE'
@@ -567,8 +568,8 @@ export function setCamera(partial: { on?: boolean; busy?: boolean; error?: boole
   publish()
 }
 
-export function setTrack(track: 1 | 2) {
-  runtime.track = track
+export function setMusicMuted(muted: boolean) {
+  runtime.musicMuted = muted
   publish()
 }
 
