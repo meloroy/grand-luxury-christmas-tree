@@ -5,7 +5,7 @@ export type GestureOrnament = { id: number; born: number; retired?: number }
 export const gesturePointer = { active: false, x: 0.5, y: 0.5 }
 let nextId = 0
 let feedbackTimer = 0
-let state = { snowUntil: 0, ornaments: [] as GestureOrnament[], retiring: [] as GestureOrnament[], message: '' }
+let state = { snowUntil: 0, sparkleUntil: 0, ornaments: [] as GestureOrnament[], retiring: [] as GestureOrnament[], message: '' }
 const listeners = new Set<() => void>()
 const publish = () => { for (const listener of listeners) listener() }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
@@ -20,8 +20,13 @@ export function gestureFeedback(message: string) {
 }
 
 export function summonSnow(now = performance.now()) {
-  state = { ...state, snowUntil: now + 12_000 }
-  gestureFeedback('雪花来了 · 再画一圈可延长飘雪')
+  state = { ...state, snowUntil: Math.max(state.snowUntil, now + 18_000) }
+  gestureFeedback('全屏飘雪 · 再画一圈可延长')
+}
+
+export function summonSparkle(now = performance.now()) {
+  state = { ...state, sparkleUntil: now + 5_000 }
+  gestureFeedback('星光闪耀 · 圣诞快乐')
 }
 
 export function addGestureOrnament(now = performance.now()) {
@@ -43,6 +48,6 @@ export function resetGesturePlay() {
   gesturePointer.active = false
   window.clearTimeout(feedbackTimer)
   nextId = 0
-  state = { snowUntil: 0, ornaments: [], retiring: [], message: '' }
+  state = { snowUntil: 0, sparkleUntil: 0, ornaments: [], retiring: [], message: '' }
   publish()
 }

@@ -7,3 +7,5 @@ public/mediapipe
 .cursor
 *.tsbuildinfo
 .taste-skill
+
+public/seasonal/snowfall.mp3

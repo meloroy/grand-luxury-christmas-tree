@@ -75,3 +75,55 @@ await still.hook.start();for(let i=0;i<60;i++)await still.advance()
 assert.equal(still.detectCount(),2);assert.match(still.status(),/画面暂停/)
 still.hook.stop()
 console.log('PASS: mobile CPU, portrait palm, same-origin assets, hold once, runtime GPU→CPU, repeated failure, camera cleanup, stalled/duplicate frames')
+
+// Expanded gestures: use synthetic normalized landmarks, not private camera data.
+const poseWith = (...fingers) => palm.map((p,i) => {
+  const finger=Math.floor((i-5)/4), part=(i-5)%4
+  if(i===4) return {x:.43,y:.70}
+  if(i>=5 && [2,3].includes(part) && !fingers.includes(finger)) return {x:palm[5+finger*4].x,y:.72}
+  return {...p}
+})
+for (const [fingers, pose, expected] of [
+  [[0,1,2],'THREE','PHOTO_OPEN'], [[0,3],'ROCK','SPARKLE'], [[0,1],'VICTORY','NEXT'], [[], 'FIST','TREE'],
+]) {
+  const e = new recognizer.HandGestureEngine(), sample=poseWith(...fingers)
+  assert.equal(e.update(sample,0,false,1).pose,pose)
+  assert.equal(e.update(sample,700,false,1).action,expected)
+  assert.equal(e.update(sample,1500,expected==='PHOTO_OPEN',1).action,null)
+}
+for (const [x,near,pose,expected] of [[.12,.22,'THUMB_RIGHT','COLOR_NEXT'],[.88,.78,'THUMB_LEFT','COLOR_PREV']]) {
+  const e=new recognizer.HandGestureEngine(), sample=poseWith()
+  sample[3]={x:near,y:.8};sample[4]={x,y:.8}
+  assert.equal(e.update(sample,0,false,1).pose,pose)
+  assert.equal(e.update(sample,700,false,1).action,expected)
+}
+const point=poseWith(0)
+const steady=new recognizer.HandGestureEngine();const snow=[]
+for(let t=0;t<=5000;t+=100){const v=steady.update(point,t,false,1); if(v.action)snow.push(v.action)}
+assert.deepEqual(snow,['SNOW'])
+const circle=new recognizer.HandGestureEngine();const cir=[]
+for(let i=0;i<=16;i++){const a=2*Math.PI*i/16;const sample=point.map(p=>({x:p.x+.1*Math.cos(a),y:p.y+.1*Math.sin(a)}));const v=circle.update(sample,i*100,false,1);if(v.action)cir.push(v.action)}
+assert.deepEqual(cir,['SNOW'])
+const photoSwipe=new recognizer.HandGestureEngine();const swipe=[]
+for(let i=0;i<=6;i++){const sample=point.map(p=>({x:p.x+i*.045,y:p.y})); const v=photoSwipe.update(sample,i*100,true,1); if(v.action)swipe.push(v.action)}
+assert.deepEqual(swipe,['PHOTO_NEXT'])
+const photoHold=new recognizer.HandGestureEngine();for(let i=0;i<20;i++)assert.equal(photoHold.update(point,i*100,true,1).action,null)
+console.log('PASS: 3-finger photo and one-shot latch, rock sparkle, mirrored palette, held point snow, circle snow, photo swipe/no snow')
+
+// Exercise action routing and no-photo safeguards independently of the 3D renderer.
+const routeState={phase:'play', photoEditing:false, confirmNew:false, mode:'TREE', gestureLock:null, morphing:false}
+const routeLog=[];let photos=[]
+const routed={exports:{}}
+const mocks={
+  '../session/store':{runtime:routeState,listPhotos:()=>photos,setMode:(m,s)=>{routeState.mode=m;routeLog.push(['mode',m,s])},nextPhoto:(d)=>routeLog.push(['photo',d]),nextShape:d=>routeLog.push(['shape',d])},
+  './play':{gestureFeedback:m=>routeLog.push(['message',m]),summonSnow:()=>routeLog.push(['snow']),summonSparkle:()=>routeLog.push(['sparkle']),addGestureOrnament:()=>{},undoGestureOrnament:()=>{}},
+  '../scene/palette':{cyclePalette:d=>{routeLog.push(['color',d]);return '白金色'}}
+}
+vm.runInNewContext(compile('src/gestures/actions.ts'),{module:routed,exports:routed.exports,require:id=>mocks[id],performance:{now:()=>0}})
+const act=routed.exports.performHandAction
+act('PHOTO_OPEN');assert.equal(routeState.mode,'TREE');assert.match(routeLog.at(-1)[1],/添加照片/)
+photos=[{index:1},{index:3}];act('PHOTO_OPEN');assert.equal(routeState.mode,'FOCUS');assert.deepEqual(routeLog.at(-2),['mode','FOCUS','gesture'])
+act('PHOTO_OPEN');assert.match(routeLog.at(-1)[1],/正在查看照片/)
+act('PHOTO_NEXT');assert.deepEqual(routeLog.at(-2),['photo',1]);act('COLOR_PREV');assert.match(routeLog.at(-1)[1],/返回造型/)
+routeState.mode='TREE';act('COLOR_NEXT');assert.deepEqual(routeLog.at(-2),['color',1]);act('SNOW');assert.deepEqual(routeLog.at(-1),['snow']);act('SPARKLE');assert.deepEqual(routeLog.at(-1),['sparkle'])
+console.log('PASS: photo routing, no-photo guard, no palette change in photos, full-screen effects routed')

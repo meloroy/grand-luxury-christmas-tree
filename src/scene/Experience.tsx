@@ -5,10 +5,9 @@ import { CameraRig } from './CameraRig'
 import { Lamp } from './Lamp'
 import { getQuality } from './quality'
 import { Showcase } from './Showcase'
-import { SnowFall } from './Snow'
+import { GestureSky, SnowFall } from './Snow'
 import { Starfield } from './Starfield'
 import { PointerTrail } from './PointerTrail'
-import { SceneCapture } from './SceneCapture'
 
 export function Experience() {
   const phase = useSession().phase
@@ -26,6 +25,8 @@ export function Experience() {
           <Showcase />
           <Lamp />
           <PointerTrail />
+          <GestureSky effect="snow" />
+          <GestureSky effect="sparkle" />
           <EffectComposer multisampling={quality.multisampling} enableNormalPass={false}>
             <Bloom
               luminanceThreshold={quality.bloomThreshold}
@@ -38,7 +39,6 @@ export function Experience() {
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
             <Vignette offset={0.2} darkness={0.55} />
           </EffectComposer>
-          <SceneCapture />
         </>
       ) : null}
     </>

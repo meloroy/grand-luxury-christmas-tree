@@ -1,6 +1,6 @@
 export type Landmark = { x: number; y: number }
-export type HandPose = 'PALM' | 'FIST' | 'VICTORY' | 'PINCH' | 'POINT' | 'THUMB_UP' | 'THUMB_DOWN'
-export type HandAction = 'TREE' | 'SCATTER' | 'NEXT' | 'FOCUS' | 'SNOW' | 'ORNAMENT' | 'UNDO_ORNAMENT' | 'PHOTO_NEXT' | 'PHOTO_PREV'
+export type HandPose = 'PALM' | 'FIST' | 'VICTORY' | 'PINCH' | 'POINT' | 'THUMB_UP' | 'THUMB_DOWN' | 'THUMB_LEFT' | 'THUMB_RIGHT' | 'THREE' | 'ROCK'
+export type HandAction = 'TREE' | 'SCATTER' | 'NEXT' | 'FOCUS' | 'SNOW' | 'ORNAMENT' | 'UNDO_ORNAMENT' | 'PHOTO_NEXT' | 'PHOTO_PREV' | 'PHOTO_OPEN' | 'SPARKLE' | 'COLOR_PREV' | 'COLOR_NEXT'
 type Point = { x: number; y: number; time: number }
 const distance = (a: Landmark, b: Landmark) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -14,8 +14,15 @@ export function handPose(points: Landmark[]): HandPose | null {
   if (count === 0 && distance(thumb, wrist) > scale * 1.15) {
     if (thumb.y < points[3].y - scale * 0.18 && thumb.y < wrist.y - scale * 0.85) return 'THUMB_UP'
     if (thumb.y > points[3].y + scale * 0.18 && thumb.y > wrist.y + scale * 0.75) return 'THUMB_DOWN'
+    const dx = thumb.x - wrist.x, dy = thumb.y - wrist.y
+    if (Math.abs(dx) > scale * 0.85 && Math.abs(dx) > Math.abs(dy) * 1.5 && Math.abs(thumb.x - points[3].x) > scale * 0.14) {
+      // The camera preview is mirrored; directions follow the visible hand.
+      return dx > 0 ? 'THUMB_LEFT' : 'THUMB_RIGHT'
+    }
   }
   if (distance(thumb, points[8]) / scale < 0.26 && count > 0) return 'PINCH'
+  if (extended[0] && extended[1] && extended[2] && !extended[3]) return 'THREE'
+  if (extended[0] && !extended[1] && !extended[2] && extended[3]) return 'ROCK'
   if (extended[0] && extended[1] && !extended[2] && !extended[3]) return 'VICTORY'
   if (extended[0] && !extended[1] && !extended[2] && !extended[3]) return 'POINT'
   if (count >= 4) return 'PALM'
@@ -31,6 +38,7 @@ export class HandGestureEngine {
   private lastPoint = -Infinity
   private lastDynamic = -Infinity
   private photoView = false
+  private pointSnowFired = false
 
   reset() {
     this.held = null
@@ -38,10 +46,16 @@ export class HandGestureEngine {
     this.fired = false
     this.path = []
     this.lastPoint = -Infinity
+    this.pointSnowFired = false
   }
 
   update(points: Landmark[], now: number, viewingPhoto: boolean, aspect = 4 / 3): { pose: HandPose | null; action: HandAction | null } {
-    if (viewingPhoto !== this.photoView) { this.reset(); this.photoView = viewingPhoto }
+    if (viewingPhoto !== this.photoView) {
+      // Keep the held/fired latch when entering photos; the same held pinch/three
+      // fingers must not trigger again before the user releases the hand.
+      this.path = []; this.lastPoint = -Infinity; this.pointSnowFired = false
+      this.photoView = viewingPhoto
+    }
     // Landmarks are normalized to width/height; compare in a common coordinate scale.
     const validAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
     const pose = handPose(points.map((point) => ({ x: point.x * validAspect, y: point.y })))
@@ -58,17 +72,24 @@ export class HandGestureEngine {
         const first = this.path[0], last = this.path[this.path.length - 1]
         const dx = (last.x - first.x) / aspect, dy = last.y - first.y
         if (now - first.time >= 120 && Math.abs(dx) > 0.19 && Math.abs(dx) > Math.abs(dy) * 2.2) action = dx < 0 ? 'PHOTO_NEXT' : 'PHOTO_PREV'
-      } else if (!viewingPhoto && now - this.lastDynamic > 3500 && this.isCircle()) action = 'SNOW'
+      } else if (!viewingPhoto && now - this.lastDynamic > 3500) {
+        // A steady held index finger is an accessible alternative to a full circle.
+        const hold = this.path.filter((p) => now - p.time <= 1100)
+        const steady = hold.length >= 5 && now - hold[0].time >= 750 && hold.every((p) => distance(p, hold[0]) < 0.065)
+        if (this.isCircle() || (!this.pointSnowFired && steady)) { action = 'SNOW'; this.pointSnowFired = true }
+      }
       if (action) { this.lastDynamic = now; this.path = [] }
       return { pose, action }
     }
     this.path = []
+    this.pointSnowFired = false
     if (this.held !== pose) { this.held = pose; this.since = now; this.fired = false; return { pose, action: null } }
-    const hold = pose === 'THUMB_UP' || pose === 'THUMB_DOWN' ? 650 : 420
+    const hold = pose.startsWith('THUMB_') || pose === 'THREE' || pose === 'ROCK' ? 650 : 420
     if (this.fired || now - this.since < hold) return { pose, action: null }
     this.fired = true
     const actions: Partial<Record<HandPose, HandAction>> = {
       PALM: 'SCATTER', FIST: 'TREE', VICTORY: 'NEXT', PINCH: 'FOCUS', THUMB_UP: 'ORNAMENT', THUMB_DOWN: 'UNDO_ORNAMENT',
+      THREE: 'PHOTO_OPEN', ROCK: 'SPARKLE', THUMB_LEFT: 'COLOR_PREV', THUMB_RIGHT: 'COLOR_NEXT',
     }
     return { pose, action: actions[pose] ?? null }
   }

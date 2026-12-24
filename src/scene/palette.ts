@@ -45,6 +45,11 @@ export function setPalette(index: number) {
   for (const listener of listeners) listener()
 }
 
+export function cyclePalette(direction: number) {
+  setPalette((selected + (direction < 0 ? -1 : 1) + PALETTES.length) % PALETTES.length)
+  return PALETTES[selected].name
+}
+
 export function stepPalette(dt: number) {
   const ease = 1 - Math.exp(-Math.max(0, Math.min(dt, 0.1)) * 5)
   current.primary.lerp(targets[selected].primary, ease)

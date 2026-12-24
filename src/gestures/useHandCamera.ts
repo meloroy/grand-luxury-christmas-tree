@@ -9,6 +9,7 @@ import { DetectionRecovery, preferredHandDelegate, type HandDelegate } from './c
 const MODEL_URL = `${import.meta.env.BASE_URL}mediapipe/hand_landmarker.task`
 const POSE_LABEL: Record<HandPose, string> = {
   PALM: '张开手掌', FIST: '握拳', VICTORY: 'V 字', PINCH: '捏合', POINT: '食指', THUMB_UP: '拇指向上', THUMB_DOWN: '拇指向下',
+  THREE: '三指', ROCK: '摇滚手势', THUMB_LEFT: '拇指向左', THUMB_RIGHT: '拇指向右',
 }
 
 function isPermissionError(error: unknown) {

@@ -5,15 +5,13 @@ type MoreMenuProps = {
   open: boolean
   cameraOn: boolean
   cameraBusy: boolean
-  sharing: boolean
   onOpenChange: (open: boolean) => void
   onPhotos: () => void
   onCamera: () => void
   onNew: () => void
-  onShare: () => void
 }
 
-export function MoreMenu({ open, cameraOn, cameraBusy, sharing, onOpenChange, onPhotos, onCamera, onNew, onShare }: MoreMenuProps) {
+export function MoreMenu({ open, cameraOn, cameraBusy, onOpenChange, onPhotos, onCamera, onNew }: MoreMenuProps) {
   const control = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -58,7 +56,6 @@ export function MoreMenu({ open, cameraOn, cameraBusy, sharing, onOpenChange, on
     { label: '查看照片', path: 'M4 5h16v14H4V5Zm0 10 5-5 5 5 3-3 3 3M16 9h.01', action: onPhotos },
     { label: cameraBusy ? '取消开启' : cameraOn ? '关闭手势' : '开启手势', path: 'M8 21v-3c-3-2-5-5-5-8 0-2 2-2 3 0l2 3V5c0-2 3-2 3 0v6-8c0-2 3-2 3 0v8-6c0-2 3-2 3 0v7-3c0-2 3-2 3 0v6c0 3-2 5-4 6', action: onCamera },
     { label: '新建回忆', path: 'M12 5v14M5 12h14', action: onNew },
-    { label: sharing ? '正在准备…' : '分享回忆', path: 'M12 16V3m-4 4 4-4 4 4M5 13v7h14v-7', action: onShare, disabled: sharing },
   ]
 
   return <>
@@ -77,7 +74,7 @@ export function MoreMenu({ open, cameraOn, cameraBusy, sharing, onOpenChange, on
       {open ? <div id="more-menu-panel" className="palette-panel more-panel">
         <div ref={panel} role="menu" aria-label="更多功能" className="more-options">
           {actions.map((item, index) => <GameButton key={index} role="menuitem" className="palette-choice more-choice"
-            disabled={item.disabled} aria-busy={index === 3 && sharing} onClick={() => { close(); item.action() }}>
+            onClick={() => { close(); item.action() }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={item.path} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span>{item.label}</span>
           </GameButton>)}

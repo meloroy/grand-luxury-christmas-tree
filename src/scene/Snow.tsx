@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getQuality } from './quality'
@@ -178,4 +178,77 @@ export function SnowFall({ count }: { count: number }) {
       />
     </points>
   )
+}
+
+/** Viewport-space flakes use CSS-pixel sizes, so the effect stays full-screen
+ * in portrait, landscape and photo mode regardless of camera/scene framing. */
+export function GestureSky({ effect }: { effect: 'snow' | 'sparkle' }) {
+  const gl = useThree((state) => state.gl)
+  const reduced = useReducedMotion()
+  const strength = useRef(0)
+  const points = useRef<THREE.Points>(null)
+  const count = effect === 'snow' ? (getQuality().tier === 'desktop' ? 320 : 190) : 90
+  const geometry = useMemo(() => {
+    const xy = new Float32Array(count * 3)
+    const seed = new Float32Array(count)
+    // Stratification keeps flakes spread over the whole viewport from frame one.
+    const columns = Math.ceil(Math.sqrt(count))
+    const rows = Math.ceil(count / columns)
+    for (let i = 0; i < count; i++) {
+      xy[i * 3] = ((i % columns + hash(i + 1251)) / columns) * 2 - 1
+      xy[i * 3 + 1] = ((Math.floor(i / columns) + hash(i + 2251)) / rows) * 2 - 1
+      seed[i] = hash(i + 3251)
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(xy, 3))
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+    return geometry
+  }, [count])
+  const material = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    blending: effect === 'snow' ? THREE.NormalBlending : THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uDpr: { value: 1 }, uStrength: { value: 0 }, uSnow: { value: effect === 'snow' ? 1 : 0 }, uMotion: { value: 1 } },
+    vertexShader: `
+      uniform float uTime, uDpr, uStrength, uSnow, uMotion;
+      attribute float aSeed; varying float vSeed, vAlpha;
+      void main() {
+        float t = uTime * uMotion;
+        float y = position.y; float x = position.x;
+        if (uSnow > 0.5) {
+          y = mod(position.y+1.14-t*(0.11+aSeed*0.30),2.28)-1.14;
+          x = mod(position.x+1.10+sin(t*(0.7+aSeed)+aSeed*31.0)*0.055,2.20)-1.10;
+        }
+        gl_Position=vec4(x,y,0.0,1.0);
+        vSeed=aSeed;
+        float twinkle=0.6+0.4*sin(uTime*3.0+aSeed*53.0);
+        vAlpha=uStrength*(uSnow>0.5 ? (0.32+aSeed*0.55) : twinkle);
+        gl_PointSize=(uSnow>0.5 ? (2.0+5.5*aSeed*aSeed) : (3.0+12.0*aSeed*aSeed))*uDpr;
+      }`,
+    fragmentShader: `
+      uniform float uSnow; varying float vSeed, vAlpha;
+      void main() {
+        vec2 p=gl_PointCoord-vec2(0.5); float r=length(p);
+        float dotGlow=exp(-r*r*17.0)*(1.0-smoothstep(0.38,0.5,r));
+        float angle=atan(p.y,p.x);
+        float spokes=pow(abs(cos(angle*(uSnow>0.5 ? 3.0 : 2.0))),14.0)*(1.0-smoothstep(0.12,0.49,r));
+        float opacity=(mix(dotGlow,max(dotGlow*0.7,spokes),smoothstep(0.42,0.98,vSeed)))*vAlpha;
+        if (opacity<0.005) discard;
+        vec3 col = uSnow>0.5 ? vec3(1.0,0.98,0.94) : vec3(1.0,0.78,0.35);
+        gl_FragColor=vec4(col,opacity);
+      }`,
+  }), [effect])
+  useEffect(() => () => { geometry.dispose(); material.dispose() }, [geometry, material])
+  useFrame((_, dt) => {
+    const play = getGesturePlay()
+    const until = effect === 'snow' ? play.snowUntil : play.sparkleUntil
+    const enabled = runtime.phase === 'play' && !document.hidden && until > performance.now()
+    const target = enabled ? (reduced ? 0.42 : 1) : 0
+    strength.current += (target - strength.current) * (1-Math.exp(-Math.min(dt, 0.1)*4))
+    material.uniforms.uTime.value += Math.min(dt, 0.1)
+    material.uniforms.uDpr.value = Math.min(gl.getPixelRatio(), 1.8)
+    material.uniforms.uStrength.value = strength.current
+    material.uniforms.uMotion.value = reduced ? 0.25 : 1
+    if (points.current) points.current.visible = strength.current > 0.005
+  })
+  return <points ref={points} visible={false} geometry={geometry} material={material} frustumCulled={false} renderOrder={6} raycast={() => {}} />
 }
