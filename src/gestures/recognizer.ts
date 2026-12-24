@@ -42,12 +42,14 @@ export class HandGestureEngine {
 
   update(points: Landmark[], now: number, viewingPhoto: boolean, aspect = 4 / 3): { pose: HandPose | null; action: HandAction | null } {
     if (viewingPhoto !== this.photoView) { this.reset(); this.photoView = viewingPhoto }
-    const pose = handPose(points)
+    // Landmarks are normalized to width/height; compare in a common coordinate scale.
+    const validAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
+    const pose = handPose(points.map((point) => ({ x: point.x * validAspect, y: point.y })))
     if (!pose) { this.reset(); return { pose, action: null } }
     if (pose === 'POINT') {
       this.held = null
       this.fired = false
-      if (now - this.lastPoint > 180) this.path = []
+      if (now - this.lastPoint > 330) this.path = []
       this.lastPoint = now
       this.path.push({ x: (1 - points[8].x) * aspect, y: points[8].y, time: now })
       this.path = this.path.filter((point) => now - point.time <= (viewingPhoto ? 700 : 2400))
@@ -73,7 +75,7 @@ export class HandGestureEngine {
 
   private isCircle() {
     const path = this.path
-    if (path.length < 16 || path[path.length - 1].time - path[0].time < 650) return false
+    if (path.length < 10 || path[path.length - 1].time - path[0].time < 650) return false
     const cx = path.reduce((sum, point) => sum + point.x, 0) / path.length
     const cy = path.reduce((sum, point) => sum + point.y, 0) / path.length
     const radii = path.map((point) => Math.hypot(point.x - cx, point.y - cy))

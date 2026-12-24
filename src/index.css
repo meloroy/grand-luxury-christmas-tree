@@ -493,3 +493,9 @@ h2 {
 @media (pointer: coarse) {
   .hud-button, .upload-wrapper, .upload-wrapper button { min-height: 44px; }
 }
+
+.gesture-camera-status {
+  width: max-content; max-width: min(152px, 38vw); margin: 5px 0 0;
+  align-self: flex-end; text-align: right; font-size: 11px; line-height: 1.4;
+  color: #f1e8d2; background: rgba(0, 0, 0, .64); padding: 4px 7px; border-radius: 6px;
+}

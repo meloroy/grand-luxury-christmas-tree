@@ -16,7 +16,7 @@ export function Controls() {
   const [shareStatus, setShareStatus] = useState('')
   const hud = useSession()
   const gesturePlay = useGesturePlay()
-  const { start, stop } = useHandCamera(videoRef, guideOpen || moreOpen || sharing || hud.confirmNew)
+  const { start, stop, status: cameraStatus } = useHandCamera(videoRef, guideOpen || moreOpen || sharing || hud.confirmNew)
 
   useEffect(() => {
     if (hud.phase !== 'play') { stop(); setGuideOpen(false); setMoreOpen(false); setShareStatus('') }
@@ -60,8 +60,9 @@ export function Controls() {
             : 'pointer-events-none fixed top-0 left-0 h-px w-px opacity-0'
         }
       />
-      {hud.cameraOn || hud.cameraBusy ? <div className="gesture-camera-tools">
-        <button type="button" className="gesture-help" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>手势说明</button>
+      {hud.cameraOn || hud.cameraBusy || cameraStatus ? <div className="gesture-camera-tools">
+        {cameraStatus ? <p role="status" className="gesture-camera-status">{cameraStatus}</p> : null}
+        {hud.cameraOn || hud.cameraBusy ? <button type="button" className="gesture-help" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>手势说明</button> : <button type="button" className="gesture-help" onClick={() => setGuideOpen(true)}>重新开启</button>}
         {hud.mode === 'FOCUS' ? <button type="button" className="gesture-help" onClick={stop}>关闭手势</button> : null}
       </div> : null}
       <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} cameraOn={hud.cameraOn} cameraBusy={hud.cameraBusy} sharing={sharing}

@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predev": "node scripts/prepare-hand-model.mjs",
+    "prebuild": "node scripts/prepare-hand-model.mjs"
   },
   "dependencies": {
     "@fontsource/great-vibes": "^5.3.0",
