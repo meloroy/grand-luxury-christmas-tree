@@ -14,7 +14,7 @@ export function Ribbons() {
         color: '#ffffff',
         toneMapped: false,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.72,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),

@@ -22,60 +22,60 @@ const PROFILES: Record<QualityTier, QualityProfile> = {
     dprMax: 1,
     multisampling: 0,
     bloomLevels: 4,
-    bloomIntensity: 0.38,
-    bloomThreshold: 0.46,
+    bloomIntensity: 0.25,
+    bloomThreshold: 0.59,
     particles: 10000,
     ribbons: 900,
     ground: 4000,
     falling: 480,
     stars: 900,
     ornaments: 12,
-    particleSize: 0.044,
+    particleSize: 0.033,
   },
   phone: {
     tier: 'phone',
-    dprMax: 1.15,
-    multisampling: 0,
+    dprMax: 2,
+    multisampling: 2,
     bloomLevels: 4,
-    bloomIntensity: 0.38,
-    bloomThreshold: 0.48,
-    particles: 10000,
-    ribbons: 800,
+    bloomIntensity: 0.25,
+    bloomThreshold: 0.60,
+    particles: 16000,
+    ribbons: 1000,
     ground: 4000,
     falling: 420,
     stars: 800,
     ornaments: 10,
-    particleSize: 0.044,
+    particleSize: 0.033,
   },
   tablet: {
     tier: 'tablet',
-    dprMax: 1.35,
-    multisampling: 0,
+    dprMax: 2,
+    multisampling: 2,
     bloomLevels: 5,
-    bloomIntensity: 0.44,
-    bloomThreshold: 0.42,
-    particles: 18000,
+    bloomIntensity: 0.28,
+    bloomThreshold: 0.59,
+    particles: 24000,
     ribbons: 1500,
     ground: 6500,
     falling: 480,
     stars: 1400,
     ornaments: 18,
-    particleSize: 0.032,
+    particleSize: 0.027,
   },
   desktop: {
     tier: 'desktop',
-    dprMax: 1.5,
-    multisampling: 0,
+    dprMax: 2,
+    multisampling: 2,
     bloomLevels: 6,
-    bloomIntensity: 0.48,
-    bloomThreshold: 0.38,
-    particles: 28000,
+    bloomIntensity: 0.30,
+    bloomThreshold: 0.57,
+    particles: 36000,
     ribbons: 2400,
     ground: 9500,
     falling: 700,
     stars: 2000,
     ornaments: 24,
-    particleSize: 0.026,
+    particleSize: 0.023,
   },
 }
 
@@ -109,4 +109,23 @@ let profile: QualityProfile | null = null
 export function getQuality() {
   if (!profile) profile = PROFILES[detectTier()]
   return profile
+}
+
+/** Keep a high-DPI phone crisp without letting large windows allocate an
+ * unbounded post-processing buffer. Resolution stays at least CSS pixels. */
+export function getRenderDprLimit(quality: QualityProfile, width: number, height: number) {
+  const budgets = { lite: 1_500_000, phone: 2_400_000, tablet: 3_600_000, desktop: 5_000_000 }
+  return Math.max(1, Math.min(quality.dprMax, Math.sqrt(budgets[quality.tier] / Math.max(1, width * height))))
+}
+
+/** Half-float effect targets are not multisampleable on every mobile GPU. */
+export function supportedMultisampling(gl: WebGLRenderingContext | WebGL2RenderingContext, requested: number) {
+  if (!requested || !('getInternalformatParameter' in gl)) return 0
+  try {
+    const samples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array
+    if (!samples?.length) return 0
+    return Math.min(requested, gl.getParameter(gl.MAX_SAMPLES), Math.max(...samples))
+  } catch {
+    return 0
+  }
 }

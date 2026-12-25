@@ -25,7 +25,7 @@ function Ornament({ index }: { index: number }) {
       const tint = index % 2 === 0 ? palette.primary : palette.secondary
       material.current.color.copy(tint)
       material.current.emissive.copy(tint)
-      material.current.emissiveIntensity = 0.12 + getPower() * 0.7
+      material.current.emissiveIntensity = 0.08 + getPower() * 0.43
     }
   })
 

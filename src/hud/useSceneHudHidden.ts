@@ -1,50 +1,62 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-/** Hide the HUD during canvas interaction, then restore it even after cancellation. */
-export function useSceneHudHidden(enabled: boolean) {
+/** Immersive mode: scene interaction tucks the HUD away. A subsequent blank
+ * tap restores it, without the tap also switching the current scene. */
+export function useSceneHudHidden(enabled: boolean, gestureActive: boolean) {
   const [hidden, setHidden] = useState(false)
+  const hiddenRef = useRef(false)
+  const wasHiddenAtPress = useRef(false)
+  const pointers = useRef(new Set<number>())
+  const setVisibility = useCallback((value: boolean) => {
+    hiddenRef.current = value
+    setHidden(value)
+  }, [])
+
   useEffect(() => {
-    if (!enabled) { setHidden(false); return }
-    const pointers = new Set<number>()
-    let timer = 0
-    const restoreSoon = () => {
-      window.clearTimeout(timer)
-      if (!pointers.size) timer = window.setTimeout(() => setHidden(false), 1400)
-    }
+    if (enabled && gestureActive) setVisibility(true)
+  }, [enabled, gestureActive, setVisibility])
+
+  useEffect(() => {
+    if (!enabled) { setVisibility(false); return }
+    const active = pointers.current
     const isScene = (target: EventTarget | null) =>
       target instanceof HTMLCanvasElement && Boolean(target.closest('.scene-canvas'))
     const down = (event: PointerEvent) => {
       if (!isScene(event.target)) return
-      pointers.add(event.pointerId)
-      window.clearTimeout(timer)
-      setHidden(true)
+      if (!active.size) wasHiddenAtPress.current = hiddenRef.current
+      else wasHiddenAtPress.current = false
+      active.add(event.pointerId)
+      setVisibility(true)
     }
-    const up = (event: PointerEvent) => {
-      if (pointers.delete(event.pointerId)) restoreSoon()
-    }
-    const wheel = (event: WheelEvent) => {
-      if (!isScene(event.target)) return
-      setHidden(true)
-      restoreSoon()
-    }
-    const reset = () => { pointers.clear(); window.clearTimeout(timer); setHidden(false) }
+    const up = (event: PointerEvent) => { active.delete(event.pointerId) }
+    const cancel = (event: PointerEvent) => { active.delete(event.pointerId); wasHiddenAtPress.current = false }
+    const wheel = (event: WheelEvent) => { if (isScene(event.target)) setVisibility(true) }
+    const reset = () => { active.clear(); wasHiddenAtPress.current = false; setVisibility(false) }
     window.addEventListener('pointerdown', down, true)
     window.addEventListener('pointerup', up, true)
-    window.addEventListener('pointercancel', up, true)
+    window.addEventListener('pointercancel', cancel, true)
     window.addEventListener('lostpointercapture', up, true)
     window.addEventListener('wheel', wheel, { capture: true, passive: true })
     window.addEventListener('blur', reset)
     document.addEventListener('visibilitychange', reset)
     return () => {
-      window.clearTimeout(timer)
+      active.clear()
       window.removeEventListener('pointerdown', down, true)
       window.removeEventListener('pointerup', up, true)
-      window.removeEventListener('pointercancel', up, true)
+      window.removeEventListener('pointercancel', cancel, true)
       window.removeEventListener('lostpointercapture', up, true)
       window.removeEventListener('wheel', wheel, true)
       window.removeEventListener('blur', reset)
       document.removeEventListener('visibilitychange', reset)
     }
-  }, [enabled])
-  return hidden
+  }, [enabled, setVisibility])
+
+  const wakeOnBlankTap = useCallback(() => {
+    if (!enabled || !wasHiddenAtPress.current) return false
+    wasHiddenAtPress.current = false
+    setVisibility(false)
+    return true
+  }, [enabled, setVisibility])
+
+  return { hidden, wakeOnBlankTap }
 }

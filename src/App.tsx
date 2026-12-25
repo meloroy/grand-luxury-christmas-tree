@@ -1,11 +1,11 @@
 import { Canvas } from '@react-three/fiber'
-import { Component, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { ConfirmNew, StartGate } from './hud/StartGate'
 import { Controls } from './hud/Controls'
 import { PhotoControls } from './hud/PhotoControls'
 import { Experience } from './scene/Experience'
-import { getQuality } from './scene/quality'
+import { getQuality, getRenderDprLimit } from './scene/quality'
 import { bootSession, nextPhoto, nextShape, runtime } from './session/store'
 import { startMusic } from './session/music'
 import { PALETTES, usePalette } from './scene/palette'
@@ -26,7 +26,14 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 export default function App() {
   const quality = getQuality()
+  const [dprLimit, setDprLimit] = useState(() => getRenderDprLimit(quality, window.innerWidth, window.innerHeight))
+  useEffect(() => {
+    const resize = () => setDprLimit(getRenderDprLimit(quality, window.innerWidth, window.innerHeight))
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [quality])
   const palette = PALETTES[usePalette()]
+  const wakeMenuRef = useRef<(() => boolean) | null>(null)
   const scenePress = useRef<{ id: number; x: number; y: number; dragged: boolean; released: boolean; started: number; duration: number } | null>(null)
 
   useEffect(() => {
@@ -38,7 +45,7 @@ export default function App() {
       <SceneBoundary>
         <Canvas
           tabIndex={0}
-          aria-label="圣诞粒子场景，点击空白切换造型，拖动旋转视角，长按后滑动触发全屏飘雪"
+          aria-label="圣诞粒子场景，点击空白切换造型，拖动旋转视角，长按后滑动触发全屏飘雪，菜单隐藏时点击空白唤回"
           onPointerDownCapture={(event) => {
             const previous = scenePress.current
             if (previous && !previous.released) {
@@ -59,6 +66,7 @@ export default function App() {
             const press = scenePress.current
             scenePress.current = null
             if (event.type !== 'click' || event.button !== 0 || !press || press.dragged || press.duration >= HOLD_MS) return
+            if (wakeMenuRef.current?.()) return
             startMusic()
             if (runtime.mode === 'FOCUS') nextPhoto(event.shiftKey ? -1 : 1)
             else nextShape(event.shiftKey ? -1 : 1)
@@ -71,9 +79,9 @@ export default function App() {
           }}
           className="scene-canvas block h-full w-full touch-none"
           camera={{ position: [0, 9.1, 33.8], fov: 34, near: 0.1, far: 280 }}
-          dpr={[1, quality.dprMax]}
+          dpr={[1, dprLimit]}
           gl={{
-            antialias: false,
+            antialias: quality.tier !== 'lite',
             alpha: false,
             powerPreference: 'high-performance',
             toneMapping: ACESFilmicToneMapping,
@@ -87,7 +95,7 @@ export default function App() {
         </Canvas>
       </SceneBoundary>
       <StartGate />
-      <Controls />
+      <Controls wakeMenuRef={wakeMenuRef} />
       <PhotoControls />
       <ConfirmNew />
     </div>

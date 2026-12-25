@@ -27,7 +27,6 @@ let particleSize = 0.05
 let pos = new Float32Array(0)
 let drift = new Float32Array(0)
 let col = new Float32Array(0)
-let rot = new Float32Array(0)
 let phase = new Float32Array(0)
 let accent = new Uint8Array(0)
 let size = new Float32Array(0)
@@ -126,12 +125,10 @@ export function mountSim(quality: QualityProfile) {
     pos = new Float32Array(particleCount * 3)
     drift = buildDrift(particleCount, 1)
     col = new Float32Array(particleCount * 3)
-    rot = new Float32Array(particleCount)
     phase = new Float32Array(particleCount)
     accent = new Uint8Array(particleCount)
     size = new Float32Array(particleCount)
     for (let i = 0; i < particleCount; i += 1) {
-      rot[i] = hash(i + 20) * Math.PI
       phase[i] = hash(i + 21)
       accent[i] = hash(i + 99) > 0.975 ? 1 : 0
       size[i] = particleSize * (0.65 + hash(i + 22) * 0.9)
@@ -510,39 +507,42 @@ function writeBasis(
   array[offset + 15] = 1
 }
 
-export function writeParticles(mesh: THREE.InstancedMesh) {
-  const matrices = mesh.instanceMatrix.array as Float32Array
-  const colors = mesh.instanceColor?.array as Float32Array | undefined
-  if (!colors) return
+export function writeParticlePoints(geometry: THREE.BufferGeometry) {
+  const position = geometry.getAttribute('position') as THREE.BufferAttribute
+  const tint = geometry.getAttribute('aTint') as THREE.BufferAttribute
+  const pointSize = geometry.getAttribute('aSize') as THREE.BufferAttribute
+  if (!position || position.count !== particleCount || !tint || !pointSize) return
+  const colors = tint.array as Float32Array
+  const sizes = pointSize.array as Float32Array
+  position.array.set(pos)
   const glow = 0.07 + 0.93 * power
   const palette = getPalette()
-  const highlight = viewMode() === 'TREE' ? palette.treeSecondary : palette.secondary
+  const mode = viewMode()
+  const classic = hasClassicColors(mode)
+  const highlight = mode === 'TREE' ? palette.treeSecondary : palette.secondary
+  const formScale = mode === 'TEXT' ? 0.6 : 1
+  const sizeGain = (0.55 + 0.45 * Math.min(1, glow + 0.25)) * formScale
   for (let i = 0; i < particleCount; i += 1) {
     const o = i * 3
     const tw = 0.8 + 0.2 * Math.sin(simTime * (2.1 + phase[i]) + phase[i] * 6.2)
-    const s = size[i] * tw * (0.55 + 0.45 * Math.min(1, glow + 0.25)) * (viewMode() === 'TEXT' ? 0.6 : 1)
-    const c = Math.cos(rot[i])
-    const sn = Math.sin(rot[i])
-    writeBasis(matrices, i * 16, c * s, 0, -sn * s, 0, s, 0, sn * s, 0, c * s, pos[o], pos[o + 1], pos[o + 2])
+    sizes[i] = size[i] * tw * sizeGain
     let r = col[o]
     let g = col[o + 1]
     let b = col[o + 2]
-    if (accent[i] && power > 0.35 && !hasClassicColors(viewMode())) {
+    if (accent[i] && power > 0.35 && !classic) {
       const mix = 0.42
-      const tr = highlight.r
-      const tg = highlight.g
-      const tb = highlight.b
-      r = r * (1 - mix) + tr * mix
-      g = g * (1 - mix) + tg * mix
-      b = b * (1 - mix) + tb * mix
+      r = r * (1 - mix) + highlight.r * mix
+      g = g * (1 - mix) + highlight.g * mix
+      b = b * (1 - mix) + highlight.b * mix
     }
     const gain = glow * 0.95
     colors[o] = r * gain
     colors[o + 1] = g * gain
     colors[o + 2] = b * gain
   }
-  mesh.instanceMatrix.needsUpdate = true
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  position.needsUpdate = true
+  tint.needsUpdate = true
+  pointSize.needsUpdate = true
 }
 
 export function writeRibbons(mesh: THREE.InstancedMesh) {
@@ -552,10 +552,10 @@ export function writeRibbons(mesh: THREE.InstancedMesh) {
   const glow = 0.05 + 0.95 * power
   const treeMode = viewMode() === 'TREE'
   const palette = getPalette()
-  const ribbonBoost = hasClassicColors(viewMode()) ? 0 : treeMode ? 0.72 : viewMode() === 'GALLERY' ? 0.4 : 0.015
-  const sx = 0.018
+  const ribbonBoost = hasClassicColors(viewMode()) ? 0 : treeMode ? 0.62 : viewMode() === 'GALLERY' ? 0.4 : 0.015
+  const sx = 0.014
   const sy = Math.max(0.025, rStretch)
-  const sz = 0.012
+  const sz = 0.010
   for (let i = 0; i < ribbonCount; i += 1) {
     const o = i * 3
     let yx = 0
