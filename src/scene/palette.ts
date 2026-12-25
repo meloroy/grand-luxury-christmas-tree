@@ -7,6 +7,7 @@ export const PALETTES = [
   { name: '白金色', swatch: '#e8d5a0', primary: [0.78, 0.85, 0.92], secondary: [1, 0.8, 0.35], star: [1, 0.92, 0.69], gradient: 0.15 },
   { name: '薄荷绿金', swatch: '#85d9b2', primary: [0.22, 0.92, 0.69], secondary: [1, 0.88, 0.36], star: [0.91, 0.84, 0.2], gradient: 0 },
   { name: '翡翠香槟金', swatch: '#27866b', primary: [0.008, 0.2, 0.105], secondary: [0.66, 0.47, 0.22], treeSecondary: [0.25, 0.3, 0.055], star: [1, 0.67, 0.25], gradient: 0.08 },
+  { name: '冰雪浅蓝', swatch: '#a6dfff', primary: [0.16, 0.56, 0.9], secondary: [0.58, 0.86, 1], star: [0.83, 0.95, 1], gradient: 0.75 },
 ] as const
 
 const KEY = 'christmas-tree-palette'

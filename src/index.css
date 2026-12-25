@@ -448,7 +448,7 @@ h2 {
   transform: translateY(-50%);
 }
 .palette-panel.more-panel { top: auto; bottom: 0; transform: none; width: 156px; animation-name: more-reveal; }
-.more-options { display: grid; grid-template-rows: repeat(4, 44px); }
+.more-options { display: grid; grid-auto-rows: minmax(44px, auto); }
 .palette-choice.more-choice .game-button-content { grid-template-columns: 16px minmax(0, 1fr); gap: 10px; }
 .more-choice:not(:disabled):hover { background: color-mix(in srgb, var(--ui-accent) 12%, #0a1019); }
 @keyframes more-reveal { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
