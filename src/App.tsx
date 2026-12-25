@@ -4,13 +4,12 @@ import { ACESFilmicToneMapping } from 'three'
 import { ConfirmNew, StartGate } from './hud/StartGate'
 import { Controls } from './hud/Controls'
 import { PhotoControls } from './hud/PhotoControls'
-import { PaletteSlider } from './hud/PaletteSlider'
-import { MusicToggle } from './hud/MusicToggle'
 import { Experience } from './scene/Experience'
 import { getQuality } from './scene/quality'
 import { bootSession, nextPhoto, nextShape, runtime } from './session/store'
 import { startMusic } from './session/music'
 import { PALETTES, usePalette } from './scene/palette'
+import { HOLD_MS } from './gestures/screenSnow'
 
 class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -28,7 +27,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 export default function App() {
   const quality = getQuality()
   const palette = PALETTES[usePalette()]
-  const scenePress = useRef<{ id: number; x: number; y: number; dragged: boolean; released: boolean } | null>(null)
+  const scenePress = useRef<{ id: number; x: number; y: number; dragged: boolean; released: boolean; started: number; duration: number } | null>(null)
 
   useEffect(() => {
     void bootSession()
@@ -39,27 +38,27 @@ export default function App() {
       <SceneBoundary>
         <Canvas
           tabIndex={0}
-          aria-label="圣诞粒子场景，点击空白切换造型，拖动旋转视角"
+          aria-label="圣诞粒子场景，点击空白切换造型，拖动旋转视角，长按后滑动触发全屏飘雪"
           onPointerDownCapture={(event) => {
             const previous = scenePress.current
             if (previous && !previous.released) {
               previous.dragged = true
               return
             }
-            scenePress.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false, released: false }
+            scenePress.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragged: false, released: false, started: performance.now(), duration: 0 }
           }}
           onPointerMoveCapture={(event) => {
             const press = scenePress.current
             if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) press.dragged = true
           }}
           onPointerUpCapture={() => {
-            if (scenePress.current) scenePress.current.released = true
+            if (scenePress.current) { scenePress.current.released = true; scenePress.current.duration = performance.now() - scenePress.current.started }
           }}
           onPointerCancelCapture={() => { scenePress.current = null }}
           onPointerMissed={(event) => {
             const press = scenePress.current
             scenePress.current = null
-            if (event.type !== 'click' || event.button !== 0 || !press || press.dragged) return
+            if (event.type !== 'click' || event.button !== 0 || !press || press.dragged || press.duration >= HOLD_MS) return
             startMusic()
             if (runtime.mode === 'FOCUS') nextPhoto(event.shiftKey ? -1 : 1)
             else nextShape(event.shiftKey ? -1 : 1)
@@ -90,8 +89,6 @@ export default function App() {
       <StartGate />
       <Controls />
       <PhotoControls />
-      <PaletteSlider />
-      <MusicToggle />
       <ConfirmNew />
     </div>
   )

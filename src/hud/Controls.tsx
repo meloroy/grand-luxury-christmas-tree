@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useHandCamera } from '../gestures/useHandCamera'
-import { startMusic } from '../session/music'
+import { startMusic, toggleMusicMuted } from '../session/music'
 import { openPhotoSetup, requestNewRecord, setMode, useSession } from '../session/store'
 import { GestureGuide } from './GestureGuide'
 import { MoreMenu } from './MoreMenu'
 import { useGesturePlay } from '../gestures/play'
+import { useSceneHudHidden } from './useSceneHudHidden'
 
 export function Controls() {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -12,6 +13,7 @@ export function Controls() {
   const [moreOpen, setMoreOpen] = useState(false)
   const hud = useSession()
   const gesturePlay = useGesturePlay()
+  const sceneHudHidden = useSceneHudHidden(hud.phase === 'play')
   const { start, stop, status: cameraStatus } = useHandCamera(videoRef, guideOpen || moreOpen || hud.confirmNew)
 
   useEffect(() => {
@@ -19,6 +21,7 @@ export function Controls() {
   }, [hud.phase, stop])
 
   if (hud.phase !== 'play') return null
+  const handInteracting = hud.cameraOn && /^(已识别：|已看到手掌)/.test(cameraStatus ?? '')
 
   return (
     <>
@@ -40,6 +43,8 @@ export function Controls() {
         {hud.mode === 'FOCUS' ? <button type="button" className="gesture-help" onClick={stop}>关闭手势</button> : null}
       </div> : null}
       <MoreMenu open={moreOpen} onOpenChange={setMoreOpen} cameraOn={hud.cameraOn} cameraBusy={hud.cameraBusy}
+        hidden={!moreOpen && (sceneHudHidden || hud.transitioning || handInteracting || Boolean(gesturePlay.message))} musicMuted={hud.musicMuted}
+        paletteAvailable={hud.mode !== 'FOCUS'} onMusic={toggleMusicMuted}
         onPhotos={() => { startMusic(); if (!hud.filled) void openPhotoSetup(); else setMode('FOCUS', 'user') }}
         onCamera={() => { startMusic(); if (hud.cameraOn || hud.cameraBusy) stop(); else setGuideOpen(true) }}
         onNew={requestNewRecord} />

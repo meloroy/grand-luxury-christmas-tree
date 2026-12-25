@@ -19,9 +19,9 @@ export function gestureFeedback(message: string) {
   feedbackTimer = window.setTimeout(() => { state = { ...state, message: '' }; publish() }, 3000)
 }
 
-export function summonSnow(now = performance.now()) {
+export function summonSnow(now = performance.now(), source: 'gesture' | 'screen' = 'gesture') {
   state = { ...state, snowUntil: Math.max(state.snowUntil, now + 18_000) }
-  gestureFeedback('全屏飘雪 · 再画一圈可延长')
+  gestureFeedback(source === 'screen' ? '全屏飘雪 · 再长按滑动可延长' : '全屏飘雪 · 再画一圈可延长')
 }
 
 export function summonSparkle(now = performance.now()) {
