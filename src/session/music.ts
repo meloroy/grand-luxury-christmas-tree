@@ -8,7 +8,7 @@ let fade = 0
 
 function element() {
   if (!audio) {
-    audio = new Audio(`${import.meta.env.BASE_URL}seasonal/snowfall.mp3`)
+    audio = new Audio(`${import.meta.env.BASE_URL}seasonal/quiet-christmas.mp3`)
     audio.loop = true
     audio.preload = 'auto'
     audio.volume = 0
@@ -32,8 +32,8 @@ export function startMusic() {
       if (fade) return
       fade = window.setInterval(() => {
         if (!audio) return
-        audio.volume = Math.min(0.48, audio.volume + 0.045)
-        if (audio.volume >= 0.48 && fade) {
+        audio.volume = Math.min(0.85, audio.volume + 0.04)
+        if (audio.volume >= 0.85 && fade) {
           window.clearInterval(fade)
           fade = 0
         }
