@@ -23,7 +23,6 @@ const paths = {
   photos: 'M4 5h16v14H4V5Zm0 10 5-5 5 5 3-3 3 3M16 9h.01',
   camera: 'M8 21v-3c-3-2-5-5-5-8 0-2 2-2 3 0l2 3V5c0-2 3-2 3 0v6-8c0-2 3-2 3 0v8-6c0-2 3-2 3 0v7-3c0-2 3-2 3 0v6c0 3-2 5-4 6',
   add: 'M12 5v14M5 12h14',
-  back: 'M19 12H5m6-6-6 6 6 6',
 }
 function Icon({ path }: { path: string }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={path} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -114,7 +113,6 @@ export function MoreMenu({ open, hidden, cameraOn, cameraBusy, musicMuted, palet
               <Icon path={paths.add} /><span>新建回忆</span>
             </GameButton>
           </> : <>
-            <GameButton role="menuitem" className="palette-choice more-choice" onClick={back}><Icon path={paths.back} /><span>返回更多</span></GameButton>
             {PALETTES.map((palette, item) => <GameButton key={palette.name} role="menuitemradio" aria-checked={item === paletteIndex}
               className="palette-choice more-choice" onClick={() => setPalette(item)}>
               <i className="palette-swatch" style={{ backgroundColor: palette.swatch }} aria-hidden="true" /><span>{palette.name}</span>
