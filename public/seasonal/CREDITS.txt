@@ -1,8 +1,10 @@
-No room at the inn — TRG Banks
-Album: TRG Banks' Christmas Album (released 2018)
-Duration: 2:54
+Silent Night (Stille Nacht, heilige Nacht) — Catharine Eastman
+Music: Franz Xaver Gruber (1818); lyrics: Joseph Mohr; English translation: John Freeman Young (1859).
+Performance: Catharine Eastman, LibriVox Christmas Carol Collection 2009
+Duration: 2:43
 License: CC0 1.0 Universal Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
-Source: https://freemusicarchive.org/music/TRG_Banks/TRG_Banks_Christmas_Album/No_room_at_the_inn
-Original MP3: https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/TRG_Banks/TRG_Banks_Christmas_Album/TRG_Banks_-_12_-_No_room_at_the_inn.mp3
-Web version: original recording attenuated by 16 dB, with gentle fades.
+Original collection: https://librivox.org/christmas-carol-collection-2009/
+Recording and license: https://commons.wikimedia.org/wiki/File:Silent_Night_Librivox_2009.ogg
+Source OGG: https://upload.wikimedia.org/wikipedia/commons/5/5a/Silent_Night_Librivox_2009.ogg
+Web version: public-domain recording converted to MP3, attenuated by 7.2 dB with gentle fades.

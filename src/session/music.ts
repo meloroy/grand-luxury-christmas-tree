@@ -8,7 +8,7 @@ let fade = 0
 
 function element() {
   if (!audio) {
-    audio = new Audio(`${import.meta.env.BASE_URL}seasonal/quiet-christmas.mp3`)
+    audio = new Audio(`${import.meta.env.BASE_URL}seasonal/silent-night.mp3`)
     audio.loop = true
     audio.preload = 'auto'
     audio.volume = 0
